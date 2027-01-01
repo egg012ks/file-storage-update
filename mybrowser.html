@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>我的浏览器信息</title>
+  <title>我的浏览器信息 · 修复版</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
@@ -66,37 +66,48 @@
   </div>
 
   <script>
-    function detectBrowser() {
+    (function detectBrowser() {
       const ua = navigator.userAgent;
       let name = '未知浏览器';
       let version = '未知';
 
-      if (/Edg(?:e|A|iOS)?\/([\d.]+)/.test(ua)) {
+      // 1. Edge（Chromium 版用 Edg/，旧版用 Edge/）
+      const edgeMatch = ua.match(/Edg(?:e|A|iOS)?\/([\d.]+)/);
+      if (edgeMatch) {
         name = 'Microsoft Edge';
-        version = ua.match(/Edg(?:e|A|iOS)?\/([\d.]+)/)[1];
-      } else if (/OPR\/([\d.]+)/.test(ua)) {
+        version = edgeMatch[1];
+      }
+      // 2. Opera
+      else if (/OPR\/([\d.]+)/.test(ua)) {
         name = 'Opera';
         version = ua.match(/OPR\/([\d.]+)/)[1];
-      } else if (/Chrome\/([\d.]+)/.test(ua)) {
+      }
+      // 3. Chrome —— 不排除 Safari，因为 Chrome 的 UA 必然带 Safari/537.36
+      else if (/Chrome\/([\d.]+)/.test(ua)) {
         name = 'Google Chrome';
         version = ua.match(/Chrome\/([\d.]+)/)[1];
-      } else if (/Firefox\/([\d.]+)/.test(ua)) {
+      }
+      // 4. Firefox
+      else if (/Firefox\/([\d.]+)/.test(ua)) {
         name = 'Mozilla Firefox';
         version = ua.match(/Firefox\/([\d.]+)/)[1];
-      } else if (/Safari\/([\d.]+)/.test(ua)) {
+      }
+      // 5. Safari —— 必须排除 Chrome/Chromium/Edg/OPR/Firefox，否则会误判
+      else if (/Safari\/([\d.]+)/.test(ua) &&
+               !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua)) {
         name = 'Safari';
-        version = /Version\/([\d.]+)/.test(ua)
-          ? ua.match(/Version\/([\d.]+)/)[1]
-          : ua.match(/Safari\/([\d.]+)/)[1];
+        // Safari 的真实版本在 Version/ 字段里，优先取它
+        if (/Version\/([\d.]+)/.test(ua)) {
+          version = ua.match(/Version\/([\d.]+)/)[1];
+        } else {
+          version = ua.match(/Safari\/([\d.]+)/)[1];
+        }
       }
 
-      return { name, version, ua };
-    }
-
-    const info = detectBrowser();
-    document.getElementById('browserName').textContent = info.name;
-    document.getElementById('browserVersion').textContent = info.version;
-    document.getElementById('uaString').textContent = 'User-Agent：' + info.ua;
+      document.getElementById('browserName').textContent = name;
+      document.getElementById('browserVersion').textContent = version;
+      document.getElementById('uaString').textContent = 'User-Agent：' + ua;
+    })();
   </script>
 </body>
 </html>
