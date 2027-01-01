@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网页小工具 · 浏览器工具箱</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#070a11; --panel:#0d1320; --panel2:#0a1019; --line:#1c2534;
+  --txt:#e6edf7; --dim:#8b9bb4; --dim2:#5d6b81;
+  --accent:#38bdf8; --accent2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 600px at 12% -8%,rgba(56,189,248,.13),transparent 60%),
+    radial-gradient(900px 520px at 88% 0%,rgba(167,139,250,.12),transparent 62%),
+    var(--bg);
+  color:var(--txt); font-family:var(--sans); font-size:14px; line-height:1.65;
+  -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 82%);
+  mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 82%);
+}
+a{color:var(--accent);text-decoration:none;-webkit-tap-highlight-color:transparent}
+button{-webkit-tap-highlight-color:transparent}
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  background:rgba(7,10,17,.82); border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.brand .logo{
+  width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+  background:linear-gradient(140deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;color:#06121c;font-family:var(--mono);font-weight:700;font-size:13px;
+  box-shadow:0 0 24px rgba(56,189,248,.35);
+}
+.brand small{display:block;font-weight:400;font-size:10.5px;color:var(--dim2);letter-spacing:1.4px;font-family:var(--mono)}
+/* ---------- layout ---------- */
+main{max-width:1180px;margin:0 auto;padding:26px 20px 70px;position:relative;z-index:1}
+.hero{margin-bottom:24px}
+.hero h1{margin:0 0 8px;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.4px}
+.hero p{margin:0;color:var(--dim);max-width:760px}
+.grid{display:grid;gap:14px}
+.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:880px){.cols-2{grid-template-columns:1fr}.grid{gap:12px}}
+.card{
+  background:linear-gradient(180deg,#101828 0%,var(--panel2) 100%);
+  border:1px solid var(--line); border-radius:14px; padding:16px 16px 15px;
+  position:relative; overflow:hidden;
+}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.card-t{font-size:13px;font-weight:600;color:#cbd9ec;letter-spacing:.2px}
+.card-sub{font-size:11.5px;color:var(--dim2);font-family:var(--mono)}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)}
+/* ---------- buttons ---------- */
+.btn{
+  font-family:inherit;font-size:12.5px;cursor:pointer;border-radius:9px;padding:8px 14px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:#d9e6f6;
+  transition:.16s;display:inline-flex;align-items:center;gap:7px;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:hover{border-color:#31465f;background:rgba(255,255,255,.08)}
+.btn.sm{padding:6px 12px;font-size:11.5px;font-family:var(--mono);min-height:34px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* ---------- inputs ---------- */
+textarea,input[type=text]{
+  width:100%;background:#070b12;border:1px solid var(--line);border-radius:9px;color:#dbe8f7;
+  font-family:var(--mono);font-size:12.5px;padding:10px 11px;outline:none;transition:.16s;resize:vertical;
+}
+textarea:focus,input[type=text]:focus{border-color:#2f6d8f;box-shadow:0 0 0 3px rgba(56,189,248,.1)}
+textarea{min-height:92px;line-height:1.6}
+label.fl{display:block;font-size:11px;color:var(--dim2);font-family:var(--mono);letter-spacing:.6px;margin:0 0 6px}
+pre.out{
+  margin:0;background:#070b12;border:1px solid var(--line);border-radius:9px;padding:11px;
+  font-family:var(--mono);font-size:12px;color:#bfe3ff;white-space:pre-wrap;word-break:break-all;
+  max-height:240px;overflow:auto;min-height:44px;line-height:1.6;-webkit-overflow-scrolling:touch;
+  cursor:copy;
+}
+.hint{font-size:11.5px;color:var(--dim2);margin-top:8px;line-height:1.6}
+/* ---------- kv ---------- */
+.kv{display:flex;flex-direction:column;gap:0}
+.kv-row{display:grid;grid-template-columns:132px 1fr;gap:12px;padding:7px 2px;border-bottom:1px dashed rgba(28,37,52,.9);font-size:12.5px}
+.kv-row:last-child{border-bottom:0}
+.kv-k{color:var(--dim2);font-family:var(--mono);font-size:11.5px}
+.kv-v{color:#dae6f5;word-break:break-word;font-family:var(--mono);font-size:12px}
+@media(max-width:880px){ textarea,input[type=text]{font-size:16px} .btn{padding:10px 16px} .btn.sm{padding:9px 14px} .kv-row{grid-template-columns:110px 1fr} }
+/* ---------- toasts ---------- */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:rgba(13,19,32,.96);border:1px solid #2b3d53;border-left:3px solid var(--accent);
+  color:#dbe8f7;padding:9px 14px;border-radius:9px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.45);
+  animation:tin .22s ease;max-width:320px;
+}
+.toast.err{border-left-color:var(--bad)}
+.toast.ok{border-left-color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.foot{color:var(--dim2);font-size:11.5px;margin-top:34px;line-height:1.8;border-top:1px solid var(--line);padding-top:16px}
+.cols-2 > .card{min-width:0}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-label="浏览器工具箱">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#06121c" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.6"></circle>
+          <ellipse cx="12" cy="12" rx="4" ry="8.6"></ellipse>
+          <path d="M3.6 8.9h16.8M3.6 15.1h16.8"></path>
+        </svg>
+      </div>
+      <div>浏览器工具箱<small>DEV TOOLS</small></div>
+    </div>
+    <a class="btn ghost sm" href="browsertoolkit.html">← 返回工具箱</a>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>网页小工具</h1>
+    <p>开发调试时常备的几件小工具，全部本地计算、即时出结果。点击任意结果区域即可复制。</p>
+  </div>
+
+  <div class="grid cols-2">
+    <!-- URL -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">URL 编解码 / 结构解析</div><div class="card-sub">URL</div></div>
+      <label class="fl">输入</label>
+      <textarea id="urlIn" placeholder="https://example.com/a/b?x=1&y=中文#hash">https://example.com/path/a b?x=1&y=中文&z=a+b#片段</textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-url="encode">编码组件</button>
+        <button class="btn sm" data-url="decode">解码</button>
+        <button class="btn sm" data-url="parse">解析结构</button>
+      </div>
+      <pre class="out" id="urlOut" style="margin-top:10px">—</pre>
+    </div>
+
+    <!-- Base64 -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">Base64（UTF-8 安全）</div><div class="card-sub">BASE64</div></div>
+      <label class="fl">输入</label>
+      <textarea id="b64In" placeholder="任意文本或 Base64 字符串">豆包 · Browser Toolkit</textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-b64="encode">编码</button>
+        <button class="btn sm" data-b64="decode">解码</button>
+        <button class="btn sm" data-b64="swap">结果回填输入</button>
+      </div>
+      <pre class="out" id="b64Out" style="margin-top:10px">—</pre>
+      <div class="hint">使用 TextEncoder/TextDecoder 处理多字节字符，不会出现 btoa 的 “InvalidCharacterError”。</div>
+    </div>
+
+    <!-- JSON -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">JSON 格式化</div><div class="card-sub">JSON</div></div>
+      <label class="fl">输入</label>
+      <textarea id="jsonIn" style="min-height:110px">{"name":"toolkit","tags":["browser","bench"],"spec":{"fps":60,"dpr":2}}</textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-json="pretty">格式化</button>
+        <button class="btn sm" data-json="minify">压缩</button>
+        <button class="btn sm" data-json="keys">统计结构</button>
+      </div>
+      <pre class="out" id="jsonOut" style="margin-top:10px">—</pre>
+    </div>
+
+    <!-- Hash -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">哈希摘要</div><div class="card-sub">WEB CRYPTO</div></div>
+      <label class="fl">输入</label>
+      <textarea id="hashIn">browser toolkit</textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-hash="SHA-256">SHA-256</button>
+        <button class="btn sm" data-hash="SHA-1">SHA-1</button>
+        <button class="btn sm" data-hash="SHA-384">SHA-384</button>
+      </div>
+      <pre class="out" id="hashOut" style="margin-top:10px">—</pre>
+      <div class="hint">crypto.subtle 需要 HTTPS 或 localhost 等安全上下文，HTTP 页面无法计算摘要。</div>
+    </div>
+
+    <!-- Timestamp -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">时间戳转换</div><div class="card-sub" id="tsNow">—</div></div>
+      <label class="fl">输入（秒 / 毫秒 / 可读日期）</label>
+      <input type="text" id="tsIn" placeholder="例如 1735689600 或 2027-01-01 12:00:00">
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" id="btnTsNow">填入当前</button>
+        <button class="btn sm" id="btnTsRun">转换</button>
+      </div>
+      <div id="tsOut" class="kv" style="margin-top:10px"></div>
+    </div>
+
+    <!-- UUID -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">UUID / 随机串</div><div class="card-sub">RANDOM</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">优先使用 <span class="mono">crypto.randomUUID()</span>，不可用时回退到 getRandomValues 拼装 v4。</p>
+      <div class="btn-row">
+        <button class="btn sm" id="btnUuid">生成 UUID v4</button>
+        <button class="btn sm" id="btnRnd">生成 16 位随机串</button>
+        <button class="btn sm" id="btnRnd2">生成 32 位随机串</button>
+      </div>
+      <pre class="out" id="uuidOut" style="margin-top:10px">—</pre>
+    </div>
+  </div>
+
+  <div class="foot">所有计算均在本地完成，不上传任何数据。</div>
+</main>
+
+<div id="toasts"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(s,r){ return (r||document).querySelector(s); };
+var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+var esc = function(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+};
+function toast(msg, kind){
+  var box = $('#toasts');
+  if(!box) return;
+  var el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(function(){
+    el.style.transition = 'opacity .25s, transform .25s';
+    el.style.opacity = '0'; el.style.transform = 'translateY(6px)';
+    setTimeout(function(){ el.remove(); }, 260);
+  }, 2300);
+}
+function copyText(txt){
+  var done = function(){ toast('已复制到剪贴板','ok'); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); done();
+    }catch(e){ toast('复制失败，请手动选择','err'); }
+  }
+}
+function kvRows(rows){
+  return rows.map(function(r){
+    var v = r[1];
+    var cls = r[2] ? ' ' + r[2] : '';
+    return '<div class="kv-row"><span class="kv-k">' + esc(r[0]) + '</span><span class="kv-v' + cls + '">' + (v === undefined || v === null || v === '' ? '<span class="dim">—</span>' : esc(v)) + '</span></div>';
+  }).join('');
+}
+
+function b64encode(str){
+  var b = new TextEncoder().encode(str), bin = '';
+  for(var i=0;i<b.length;i++){ bin += String.fromCharCode(b[i]); }
+  return btoa(bin);
+}
+function b64decode(str){
+  var bin = atob(String(str).replace(/\s+/g,''));
+  var b = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++){ b[i] = bin.charCodeAt(i); }
+  return new TextDecoder().decode(b);
+}
+function fallbackUUID(){
+  var b = new Uint8Array(16);
+  (crypto.getRandomValues ? crypto : { getRandomValues:function(a){ for(var i=0;i<a.length;i++) a[i] = Math.floor(Math.random()*256); return a; } }).getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var h = Array.prototype.map.call(b, function(x){ return (x + 256).toString(16).slice(1); }).join('');
+  return h.slice(0,8) + '-' + h.slice(8,12) + '-' + h.slice(12,16) + '-' + h.slice(16,20) + '-' + h.slice(20);
+}
+function rndStr(n){
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  var out = '', arr = new Uint8Array(n);
+  if(crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+  else for(var i=0;i<n;i++) arr[i] = Math.floor(Math.random()*256);
+  for(var j=0;j<n;j++) out += chars[arr[j] % chars.length];
+  return out;
+}
+
+function initTools(){
+  // URL
+  $$('[data-url]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var raw = $('#urlIn').value, out = $('#urlOut'), mode = btn.getAttribute('data-url');
+      try{
+        if(mode === 'encode'){ out.textContent = encodeURIComponent(raw); }
+        else if(mode === 'decode'){ out.textContent = decodeURIComponent(raw); }
+        else {
+          var u = new URL(raw, location.href);
+          var params = [];
+          u.searchParams.forEach(function(v,k){ params.push(k + ' = ' + v); });
+          out.textContent = [
+            'protocol : ' + u.protocol,
+            'host     : ' + u.host,
+            'hostname : ' + u.hostname,
+            'port     : ' + (u.port || '默认'),
+            'origin   : ' + u.origin,
+            'pathname : ' + u.pathname,
+            'hash     : ' + (u.hash || '—'),
+            'query    : ' + (params.length ? '\n  ' + params.join('\n  ') : '无')
+          ].join('\n');
+        }
+      }catch(e){ out.textContent = '解析失败：' + e.message; toast('输入不是合法 URL','err'); }
+    });
+  });
+  // Base64
+  $$('[data-b64]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var raw = $('#b64In').value, out = $('#b64Out'), mode = btn.getAttribute('data-b64');
+      try{
+        if(mode === 'encode') out.textContent = b64encode(raw);
+        else if(mode === 'decode') out.textContent = b64decode(raw);
+        else { out.textContent = out.textContent === '—' ? '（暂无结果）' : out.textContent; }
+      }catch(e){ out.textContent = '处理失败：' + e.message; toast('Base64 解码失败，请检查输入','err'); }
+    });
+  });
+  // JSON
+  $$('[data-json]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var raw = $('#jsonIn').value, out = $('#jsonOut'), mode = btn.getAttribute('data-json');
+      var obj;
+      try{ obj = JSON.parse(raw); }
+      catch(e){ out.textContent = 'JSON 解析错误：' + e.message; toast('JSON 格式不合法','err'); return; }
+      if(mode === 'pretty') out.textContent = JSON.stringify(obj, null, 2);
+      else if(mode === 'minify'){ var s = JSON.stringify(obj); out.textContent = s + '\n\n压缩后 ' + s.length + ' 字符'; }
+      else {
+        var count = function(v, d){
+          if(d > 6) return '…';
+          if(Array.isArray(v)) return '[' + v.length + ']\n' + (v.length ? '  ' + count(v[0], d+1) : '');
+          if(v && typeof v === 'object'){
+            return '{\n' + Object.keys(v).map(function(k){ return '  ' + k + ': ' + count(v[k], d+1); }).join('\n') + '\n}';
+          }
+          return typeof v === 'string' ? 'string(' + v.length + ')' : typeof v;
+        };
+        out.textContent = count(obj, 0);
+      }
+    });
+  });
+  // Hash
+  $$('[data-hash]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var alg = btn.getAttribute('data-hash'), out = $('#hashOut');
+      if(!(crypto && crypto.subtle)){
+        out.textContent = '当前上下文不支持 crypto.subtle（需 HTTPS 或 localhost）';
+        toast('需要安全上下文才能计算摘要','err');
+        return;
+      }
+      var data = new TextEncoder().encode($('#hashIn').value);
+      out.textContent = '计算中…';
+      crypto.subtle.digest(alg, data).then(function(buf){
+        var hex = Array.prototype.map.call(new Uint8Array(buf), function(b){ return (b + 256).toString(16).slice(1); }).join('');
+        out.textContent = alg + ':\n' + hex + '\n\n长度 ' + hex.length + ' 位十六进制';
+      }).catch(function(e){ out.textContent = '计算失败：' + e.message; });
+    });
+  });
+  // Timestamp
+  function fillNow(){
+    $('#tsNow').textContent = 'NOW · ' + Date.now();
+  }
+  fillNow(); setInterval(fillNow, 1000);
+  $('#btnTsNow').addEventListener('click', function(){ $('#tsIn').value = Math.floor(Date.now()/1000); });
+  $('#btnTsRun').addEventListener('click', function(){
+    var v = $('#tsIn').value.trim();
+    var d = null;
+    if(/^\d+$/.test(v)){
+      var n = Number(v);
+      d = new Date(v.length >= 13 ? n : n * 1000);
+    } else if(v){
+      d = new Date(v.replace(/-/g,'/'));
+    }
+    var box = $('#tsOut');
+    if(!d || isNaN(d.getTime())){ box.innerHTML = kvRows([['结果','无法识别的输入']]); toast('时间格式无法识别','err'); return; }
+    function fmt(off){
+      var t = new Date(d.getTime() + off * 3600 * 1000);
+      var p = function(x){ return (x < 10 ? '0' : '') + x; };
+      return t.getUTCFullYear() + '-' + p(t.getUTCMonth()+1) + '-' + p(t.getUTCDate()) + ' ' +
+        p(t.getUTCHours()) + ':' + p(t.getUTCMinutes()) + ':' + p(t.getUTCSeconds());
+    }
+    var pad = function(x){ return (x < 10 ? '0' : '') + x; };
+    box.innerHTML = kvRows([
+      ['秒级时间戳', String(Math.floor(d.getTime()/1000))],
+      ['毫秒时间戳', String(d.getTime())],
+      ['本地时间', d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())],
+      ['ISO 8601', d.toISOString()],
+      ['UTC+0', fmt(0)],
+      ['UTC+8', fmt(8)],
+      ['星期', ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]],
+      ['距今', (function(){
+        var diff = (Date.now() - d.getTime()) / 1000;
+        var a = Math.abs(diff);
+        var txt = a < 60 ? Math.round(a) + ' 秒' : a < 3600 ? Math.round(a/60) + ' 分钟' : a < 86400 ? Math.round(a/3600) + ' 小时' : Math.round(a/86400) + ' 天';
+        return diff >= 0 ? txt + '前' : txt + '后';
+      })()]
+    ]);
+  });
+  // UUID
+  $('#btnUuid').addEventListener('click', function(){
+    var id = (crypto && crypto.randomUUID) ? crypto.randomUUID() : fallbackUUID();
+    $('#uuidOut').textContent = id;
+  });
+  $('#btnRnd').addEventListener('click', function(){ $('#uuidOut').textContent = rndStr(16); });
+  $('#btnRnd2').addEventListener('click', function(){ $('#uuidOut').textContent = rndStr(32); });
+  // 结果区复制（单击即可，触屏友好）
+  ['urlOut','b64Out','jsonOut','hashOut','uuidOut'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.title = '点击复制';
+    el.addEventListener('click', function(){ copyText(el.textContent); });
+  });
+  $('#b64In').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ $('[data-b64="encode"]').click(); }
+  });
+}
+
+function init(){
+  $('#tsOut').innerHTML = kvRows([['提示','输入时间戳或日期后点击转换']]);
+  initTools();
+}
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', init); }
+else { init(); }
+})();
+</script>
+</body>
+</html>

@@ -28,9 +28,11 @@ body::before{
   background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
                    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
   background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 82%);
   mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 82%);
 }
-a{color:var(--accent);text-decoration:none}
+a{color:var(--accent);text-decoration:none;-webkit-tap-highlight-color:transparent}
+button{-webkit-tap-highlight-color:transparent}
 /* ---------- topbar ---------- */
 .topbar{
   position:sticky;top:0;z-index:50;
@@ -102,15 +104,17 @@ table.tbl tr:last-child td{border-bottom:0}
 .btn{
   font-family:inherit;font-size:12.5px;cursor:pointer;border-radius:9px;padding:8px 14px;
   border:1px solid var(--line);background:rgba(255,255,255,.04);color:#d9e6f6;
-  transition:.16s;display:inline-flex;align-items:center;gap:7px;
+  transition:.16s;display:inline-flex;align-items:center;gap:7px;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
 }
 .btn:hover{border-color:#31465f;background:rgba(255,255,255,.08)}
 .btn.primary{background:linear-gradient(120deg,var(--accent),#22d3ee);color:#06121c;border-color:transparent;font-weight:700}
 .btn.primary:hover{filter:brightness(1.08)}
 .btn.ghost{background:transparent}
-.btn.sm{padding:5px 10px;font-size:11.5px;font-family:var(--mono)}
+.btn.sm{padding:5px 10px;font-size:11.5px;font-family:var(--mono);min-height:34px}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media(max-width:880px){ .btn{padding:10px 16px} .btn.sm{padding:9px 14px} .nav-item{padding:9px 13px} .kv-row{grid-template-columns:110px 1fr} textarea,input[type=text]{font-size:16px} }
 /* ---------- bars ---------- */
 .bar{height:7px;border-radius:99px;background:#16202f;overflow:hidden;margin-top:7px}
 .bar>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s cubic-bezier(.2,.8,.2,1)}
@@ -152,7 +156,7 @@ label.fl{display:block;font-size:11px;color:var(--dim2);font-family:var(--mono);
 pre.out{
   margin:0;background:#070b12;border:1px solid var(--line);border-radius:9px;padding:11px;
   font-family:var(--mono);font-size:12px;color:#bfe3ff;white-space:pre-wrap;word-break:break-all;
-  max-height:240px;overflow:auto;min-height:44px;line-height:1.6;
+  max-height:240px;overflow:auto;min-height:44px;line-height:1.6;-webkit-overflow-scrolling:touch;
 }
 .hint{font-size:11.5px;color:var(--dim2);margin-top:8px;line-height:1.6}
 /* ---------- toasts ---------- */
@@ -235,17 +239,17 @@ pre.out{
     <div class="card">
       <div class="card-t">版本识别</div>
       <p class="dim" style="font-size:12.5px;margin:6px 0 12px">解析 User-Agent、内核、系统、Client Hints 高熵值，一眼看清浏览器身份。</p>
-      <button class="btn sm" data-goto="ua">开始识别 →</button>
+      <a class="btn sm" href="ua.html">开始识别 →</a>
     </div>
     <div class="card">
       <div class="card-t">性能压测</div>
       <p class="dim" style="font-size:12.5px;margin:6px 0 12px">DOM 插入、Canvas 帧率、合成动画、计算基准、内存分配五项实测并打分。</p>
-      <button class="btn sm" data-goto="stress">进入压测 →</button>
+      <a class="btn sm" href="stress.html">进入压测 →</a>
     </div>
     <div class="card">
       <div class="card-t">小工具</div>
       <p class="dim" style="font-size:12.5px;margin:6px 0 12px">URL 编解码、Base64、JSON 格式化、SHA 摘要、时间戳转换、UUID 生成。</p>
-      <button class="btn sm" data-goto="tools">打开工具 →</button>
+      <a class="btn sm" href="tools.html">打开工具 →</a>
     </div>
   </div>
 
@@ -1684,13 +1688,13 @@ function initTools(){
     for(var j=0;j<n;j++) out += chars[arr[j] % chars.length];
     return out;
   }
-  // 结果区复制
+  // 结果区复制（单击即可，触屏友好）
   ['urlOut','b64Out','jsonOut','hashOut','uuidOut','uaRaw'].forEach(function(id){
     var el = document.getElementById(id);
     if(!el) return;
     el.style.cursor = 'copy';
     el.title = '点击复制';
-    el.addEventListener('dblclick', function(){ copyText(el.textContent); });
+    el.addEventListener('click', function(){ copyText(el.textContent); });
   });
   $('#b64In').addEventListener('keydown', function(e){
     if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ $('[data-b64="encode"]').click(); }
@@ -1773,6 +1777,13 @@ function buildReport(){
 function download(name, text, type){
   var blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
   var url = URL.createObjectURL(blob);
+  // iOS Safari 对 <a download> 支持不稳定，回退到新窗口打开 blob
+  var ua = navigator.userAgent;
+  if(/iP(hone|ad|od)/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)){
+    var w = window.open(url, '_blank');
+    if(w){ toast('已在新窗口打开报告，可长按保存','ok'); setTimeout(function(){ URL.revokeObjectURL(url); }, 20000); return; }
+    toast('浏览器阻止了新窗口，请允许弹窗后重试','err');
+  }
   var a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click();
@@ -1785,7 +1796,7 @@ function showReport(){
   var panel = document.createElement('div');
   panel.id = 'reportPanel';
   panel.className = 'card';
-  panel.style.cssText = 'position:fixed;inset:4% 6% auto 6%;max-height:88vh;overflow:auto;z-index:150;box-shadow:0 30px 80px rgba(0,0,0,.6);background:#0b1220';
+  panel.style.cssText = 'position:fixed;top:4%;left:6%;right:6%;max-height:88vh;overflow:auto;z-index:150;box-shadow:0 30px 80px rgba(0,0,0,.6);background:#0b1220';
   panel.innerHTML =
     '<div class="card-h"><div class="card-t">体检报告（Markdown）</div>' +
     '<div class="btn-row"><button class="btn sm" id="repCopy">复制</button>' +

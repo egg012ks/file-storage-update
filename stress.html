@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>性能压测 · 浏览器工具箱</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#070a11; --panel:#0d1320; --panel2:#0a1019; --line:#1c2534;
+  --txt:#e6edf7; --dim:#8b9bb4; --dim2:#5d6b81;
+  --accent:#38bdf8; --accent2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 600px at 12% -8%,rgba(56,189,248,.13),transparent 60%),
+    radial-gradient(900px 520px at 88% 0%,rgba(167,139,250,.12),transparent 62%),
+    var(--bg);
+  color:var(--txt); font-family:var(--sans); font-size:14px; line-height:1.65;
+  -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 82%);
+  mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 82%);
+}
+a{color:var(--accent);text-decoration:none;-webkit-tap-highlight-color:transparent}
+button{-webkit-tap-highlight-color:transparent}
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  background:rgba(7,10,17,.82); border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.brand .logo{
+  width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+  background:linear-gradient(140deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;color:#06121c;font-family:var(--mono);font-weight:700;font-size:13px;
+  box-shadow:0 0 24px rgba(56,189,248,.35);
+}
+.brand small{display:block;font-weight:400;font-size:10.5px;color:var(--dim2);letter-spacing:1.4px;font-family:var(--mono)}
+/* ---------- layout ---------- */
+main{max-width:1180px;margin:0 auto;padding:26px 20px 70px;position:relative;z-index:1}
+.hero{margin-bottom:24px}
+.hero h1{margin:0 0 8px;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.4px}
+.hero p{margin:0;color:var(--dim);max-width:760px}
+h2.sec{font-size:15px;margin:26px 0 12px;display:flex;align-items:center;gap:9px;color:#cfe0f5}
+h2.sec::before{content:"";width:4px;height:15px;border-radius:2px;background:linear-gradient(var(--accent),var(--accent2))}
+.grid{display:grid;gap:14px}
+.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:880px){.cols-2{grid-template-columns:1fr}.grid{gap:12px}}
+@media(min-width:881px) and (max-width:1080px){.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{
+  background:linear-gradient(180deg,#101828 0%,var(--panel2) 100%);
+  border:1px solid var(--line); border-radius:14px; padding:16px 16px 15px;
+  position:relative; overflow:hidden;
+}
+.card.tight{padding:13px 15px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.card-t{font-size:13px;font-weight:600;color:#cbd9ec;letter-spacing:.2px}
+.card-sub{font-size:11.5px;color:var(--dim2);font-family:var(--mono)}
+.metric .m-k{font-size:11px;color:var(--dim2);font-family:var(--mono);letter-spacing:.6px;text-transform:uppercase}
+.metric .m-v{font-size:19px;font-weight:700;margin-top:4px;word-break:break-word;line-height:1.35}
+.metric .m-v.sm{font-size:14px;font-weight:600}
+.metric .m-n{font-size:11.5px;color:var(--dim);margin-top:2px}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)}
+/* ---------- buttons ---------- */
+.btn{
+  font-family:inherit;font-size:12.5px;cursor:pointer;border-radius:9px;padding:8px 14px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:#d9e6f6;
+  transition:.16s;display:inline-flex;align-items:center;gap:7px;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:hover{border-color:#31465f;background:rgba(255,255,255,.08)}
+.btn.primary{background:linear-gradient(120deg,var(--accent),#22d3ee);color:#06121c;border-color:transparent;font-weight:700}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 12px;font-size:11.5px;font-family:var(--mono);min-height:34px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* ---------- bars ---------- */
+.bar{height:7px;border-radius:99px;background:#16202f;overflow:hidden;margin-top:7px}
+.bar>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar.warn>i{background:linear-gradient(90deg,#fbbf24,#f97316)}
+.bar.bad>i{background:linear-gradient(90deg,#f87171,#ef4444)}
+/* ---------- stress stage ---------- */
+.stage{height:200px;overflow:hidden;position:relative;border:1px dashed #22303f;border-radius:10px;background:#070b12;padding:0}
+.stage-canvas{width:100%;height:220px;display:block;border-radius:10px;background:#070b12;border:1px solid var(--line)}
+.stress-field{position:relative;height:190px;overflow:hidden;border-radius:10px;background:#070b12;border:1px solid var(--line)}
+.stress-dot{position:absolute;width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#38bdf8,#a78bfa);will-change:transform,opacity;animation:dotFloat 2.4s ease-in-out infinite alternate}
+@keyframes dotFloat{
+  0%{transform:translate3d(0,0,0) scale(.7) rotate(0deg);opacity:.35}
+  100%{transform:translate3d(0,-46px,0) scale(1.25) rotate(38deg);opacity:1}
+}
+.stage-item{height:5px;margin:0 6px 1px;border-radius:2px;background:linear-gradient(90deg,rgba(56,189,248,.5),rgba(167,139,250,.42));font-size:0;line-height:0}
+/* ---------- kv ---------- */
+.kv{display:flex;flex-direction:column;gap:0}
+.kv-row{display:grid;grid-template-columns:132px 1fr;gap:12px;padding:7px 2px;border-bottom:1px dashed rgba(28,37,52,.9);font-size:12.5px}
+.kv-row:last-child{border-bottom:0}
+.kv-k{color:var(--dim2);font-family:var(--mono);font-size:11.5px}
+.kv-v{color:#dae6f5;word-break:break-word;font-family:var(--mono);font-size:12px}
+.hint{font-size:11.5px;color:var(--dim2);margin-top:8px;line-height:1.6}
+@media(max-width:880px){ .btn{padding:10px 16px} .btn.sm{padding:9px 14px} .kv-row{grid-template-columns:110px 1fr} }
+/* ---------- toasts ---------- */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:rgba(13,19,32,.96);border:1px solid #2b3d53;border-left:3px solid var(--accent);
+  color:#dbe8f7;padding:9px 14px;border-radius:9px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.45);
+  animation:tin .22s ease;max-width:320px;
+}
+.toast.err{border-left-color:var(--bad)}
+.toast.ok{border-left-color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.foot{color:var(--dim2);font-size:11.5px;margin-top:34px;line-height:1.8;border-top:1px solid var(--line);padding-top:16px}
+.cols-2 > .card{min-width:0}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-label="浏览器工具箱">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#06121c" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.6"></circle>
+          <ellipse cx="12" cy="12" rx="4" ry="8.6"></ellipse>
+          <path d="M3.6 8.9h16.8M3.6 15.1h16.8"></path>
+        </svg>
+      </div>
+      <div>浏览器工具箱<small>PERFORMANCE BENCH</small></div>
+    </div>
+    <a class="btn ghost sm" href="browsertoolkit.html">← 返回工具箱</a>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>性能压测</h1>
+    <p>五项本地实测：DOM 构建与布局、Canvas 2D 帧率、CSS 合成层动画、JavaScript 计算基准、内存分配带宽。分数用于同一台设备的前后对比，不宜跨设备横向比较。</p>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="btn-row">
+      <button class="btn primary" id="btnRunAll">▶ 运行全部测试</button>
+      <button class="btn" id="btnStop" disabled>■ 停止</button>
+      <span class="card-sub" id="stressStatus">就绪</span>
+    </div>
+    <div class="bar" id="stressBar" style="margin-top:12px"><i></i></div>
+  </div>
+
+  <div class="grid cols-4" id="stressScoreCards"></div>
+
+  <h2 class="sec">单项测试</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="card-h"><div class="card-t">① DOM 构建与强制布局</div><div class="card-sub" id="domState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">分帧插入 3000 个节点，测量构建耗时、吞吐与一次强制同步布局的成本。</p>
+      <div class="stage" id="domStage"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="dom">运行</button></div>
+      <div id="domResult" class="kv" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">② Canvas 2D 渲染帧率</div><div class="card-sub" id="fpsState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">400 个粒子持续绘制 3 秒，统计平均帧率、最低帧率与掉帧比例。</p>
+      <canvas class="stage-canvas" id="fpsCanvas"></canvas>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="fps">运行</button></div>
+      <div id="fpsResult" class="kv" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">③ CSS 合成动画压力</div><div class="card-sub" id="cssState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">120 个独立合成层同时做 transform 动画，2.5 秒内的帧率表现，反映合成器与 GPU 能力。</p>
+      <div class="stress-field" id="cssField"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="css">运行</button></div>
+      <div id="cssResult" class="kv" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">④ JavaScript 计算基准</div><div class="card-sub" id="benchState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">浮点循环、字符串拼接、JSON 序列化往返、TypedArray 排序四项基准。</p>
+      <div id="benchResult" class="kv"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="bench">运行</button></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">⑤ 内存分配带宽</div><div class="card-sub" id="memState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">连续分配并写入 8 × 4MB 缓冲区，测量分配与写入带宽，结束后立即释放。</p>
+      <div id="memResult" class="kv"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="mem">运行</button></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">汇总</div><div class="card-sub">SUMMARY</div></div>
+      <div id="stressSummary" class="kv"></div>
+      <div class="hint">评分映射区间为经验值：帧率 30–60fps、DOM 吞吐 8k–120k 节点/秒 等。仅供趋势参考。</div>
+    </div>
+  </div>
+
+  <div class="foot">压测会短时占用 CPU 与内存，运行中如出现卡顿属正常现象。</div>
+</main>
+
+<div id="toasts"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(s,r){ return (r||document).querySelector(s); };
+var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+var nextFrame = function(){ return new Promise(function(res){ requestAnimationFrame(function(){ res(); }); }); };
+var clamp = function(v,a,b){ return Math.min(b, Math.max(a, v)); };
+var esc = function(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+};
+var nf = function(n,d){
+  if(typeof n !== 'number' || !isFinite(n)) return '—';
+  d = d == null ? 1 : d;
+  return n.toFixed(d);
+};
+var big = function(n){
+  if(typeof n !== 'number' || !isFinite(n)) return '—';
+  if(Math.abs(n) >= 1e9) return (n/1e9).toFixed(2) + 'B';
+  if(Math.abs(n) >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if(Math.abs(n) >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return String(Math.round(n));
+};
+var bytes = function(n){
+  if(n == null || !isFinite(n)) return '—';
+  var u = ['B','KB','MB','GB','TB'], i = 0;
+  while(n >= 1024 && i < u.length-1){ n /= 1024; i++; }
+  return n.toFixed(i ? 1 : 0) + ' ' + u[i];
+};
+function toast(msg, kind){
+  var box = $('#toasts');
+  if(!box) return;
+  var el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(function(){
+    el.style.transition = 'opacity .25s, transform .25s';
+    el.style.opacity = '0'; el.style.transform = 'translateY(6px)';
+    setTimeout(function(){ el.remove(); }, 260);
+  }, 2300);
+}
+function kvRows(rows){
+  return rows.map(function(r){
+    var v = r[1];
+    var cls = r[2] ? ' ' + r[2] : '';
+    return '<div class="kv-row"><span class="kv-k">' + esc(r[0]) + '</span><span class="kv-v' + cls + '">' + (v === undefined || v === null || v === '' ? '<span class="dim">—</span>' : esc(v)) + '</span></div>';
+  }).join('');
+}
+
+var APP = { stress:{}, scores:{}, total:0 };
+var CANCEL = false;
+var RUNNING = false;
+
+function setStressStatus(t){ $('#stressStatus').textContent = t; }
+function setProgress(p){
+  var bar = $('#stressBar');
+  bar.querySelector('i').style.width = clamp(p,0,100) + '%';
+}
+function setStressRunning(key, on){
+  var btn = document.querySelector('[data-test="' + key + '"]');
+  if(btn) btn.disabled = !!on;
+}
+
+/* --- DOM --- */
+function runDOMTest(){
+  var host = $('#domStage');
+  host.innerHTML = '';
+  var total = 3000, chunk = 500, busy = 0, added = 0;
+  setStressRunning('dom', true);
+  return (function step(){
+    if(CANCEL || added >= total){
+      return finish();
+    }
+    var t0 = performance.now();
+    var frag = document.createDocumentFragment();
+    for(var j=0;j<chunk && added<total;j++,added++){
+      var d = document.createElement('div');
+      d.className = 'stage-item';
+      d.textContent = 'n' + added;
+      frag.appendChild(d);
+    }
+    host.appendChild(frag);
+    busy += performance.now() - t0;
+    return nextFrame().then(step);
+  })();
+
+  function finish(){
+    var t1 = performance.now();
+    var h = 0;
+    for(var i=0;i<4;i++){
+      host.style.paddingTop = (i + 1) + 'px';
+      h = host.offsetHeight;
+    }
+    var layoutMs = (performance.now() - t1) / 4;
+    host.style.paddingTop = '';
+    host.innerHTML = '';
+    var nodesPerSec = added / (busy / 1000);
+    var r = { nodes: added, insertMs: busy, nodesPerSec: nodesPerSec, layoutMs: layoutMs };
+    APP.stress.dom = r;
+    $('#domResult').innerHTML = kvRows([
+      ['插入节点数', String(r.nodes)],
+      ['构建耗时', nf(r.insertMs,1) + ' ms'],
+      ['插入吞吐', big(r.nodesPerSec) + ' 节点/秒'],
+      ['强制布局', nf(r.layoutMs,2) + ' ms']
+    ]);
+    $('#domState').textContent = '完成 · ' + big(r.nodesPerSec) + '/s';
+    setStressRunning('dom', false);
+    computeScores();
+    return r;
+  }
+}
+/* --- Canvas FPS --- */
+function runFPSTest(duration){
+  duration = duration || 3000;
+  var cv = $('#fpsCanvas');
+  var ctx = cv.getContext('2d');
+  if(!ctx) return Promise.resolve(null);
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = cv.clientWidth || 640, h = cv.clientHeight || 220;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var n = 400, ps = [];
+  for(var i=0;i<n;i++){ ps.push({ x: Math.random()*w, y: Math.random()*h, vx:(Math.random()-.5)*1.8, vy:(Math.random()-.5)*1.8, r: 1 + Math.random()*2.2 }); }
+  ctx.fillStyle = 'rgba(56,189,248,.85)';
+  var deltas = [], last = performance.now(), start = last;
+  setStressRunning('fps', true);
+  return new Promise(function(resolve){
+    function loop(now){
+      var dt = now - last; last = now;
+      if(dt > 0) deltas.push(dt);
+      ctx.clearRect(0,0,w,h);
+      for(var i=0;i<n;i++){
+        var p = ps[i];
+        p.x += p.vx; p.y += p.vy;
+        if(p.x < 0){ p.x = 0; p.vx = -p.vx; } else if(p.x > w){ p.x = w; p.vx = -p.vx; }
+        if(p.y < 0){ p.y = 0; p.vy = -p.vy; } else if(p.y > h){ p.y = h; p.vy = -p.vy; }
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+      }
+      if(now - start < duration && !CANCEL){ requestAnimationFrame(loop); }
+      else { done(now); }
+    }
+    function done(now){
+      var d = deltas.slice(3);
+      if(!d.length){ setStressRunning('fps', false); resolve(null); return; }
+      var sum = 0, max = 0;
+      d.forEach(function(v){ sum += v; if(v > max) max = v; });
+      var avgDt = sum / d.length;
+      var avg = 1000 / avgDt;
+      var minFps = 1000 / max;
+      var sorted = d.slice().sort(function(a,b){ return a-b; });
+      var p95 = sorted[Math.floor(sorted.length * 0.95)] || max;
+      var dropped = d.filter(function(v){ return v > 21.7; }).length;
+      var r = { avg: avg, min: minFps, p95: p95, droppedPct: dropped / d.length * 100, frames: d.length, duration: (now - start)/1000 };
+      APP.stress.fps = r;
+      $('#fpsResult').innerHTML = kvRows([
+        ['平均帧率', nf(r.avg,1) + ' fps'],
+        ['最低帧率', nf(r.min,1) + ' fps'],
+        ['P95 帧耗时', nf(r.p95,1) + ' ms'],
+        ['掉帧比例', nf(r.droppedPct,1) + ' %'],
+        ['采样帧数', String(r.frames)]
+      ]);
+      $('#fpsState').textContent = '完成 · ' + nf(r.avg,0) + ' fps';
+      setStressRunning('fps', false);
+      computeScores();
+      resolve(r);
+    }
+    requestAnimationFrame(loop);
+  });
+}
+/* --- CSS 合成 --- */
+function buildDots(){
+  var field = $('#cssField');
+  if(field.childElementCount) return;
+  var colors = ['linear-gradient(135deg,#38bdf8,#a78bfa)','linear-gradient(135deg,#34d399,#22d3ee)','linear-gradient(135deg,#fbbf24,#f472b6)'];
+  for(var i=0;i<120;i++){
+    var d = document.createElement('div');
+    d.className = 'stress-dot';
+    d.style.left = (Math.random()*94) + '%';
+    d.style.top = (Math.random()*88) + '%';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = (1.6 + Math.random()*1.8) + 's';
+    d.style.animationDelay = (-Math.random()*2) + 's';
+    field.appendChild(d);
+  }
+}
+function runCSSTest(duration){
+  duration = duration || 2500;
+  buildDots();
+  var deltas = [], last = performance.now(), start = last;
+  setStressRunning('css', true);
+  return new Promise(function(resolve){
+    function loop(now){
+      var dt = now - last; last = now;
+      if(dt > 0) deltas.push(dt);
+      if(now - start < duration && !CANCEL){ requestAnimationFrame(loop); }
+      else {
+        var d = deltas.slice(3);
+        if(!d.length){ setStressRunning('css', false); resolve(null); return; }
+        var sum = 0, max = 0;
+        d.forEach(function(v){ sum += v; if(v > max) max = v; });
+        var avg = 1000 / (sum / d.length);
+        var r = { avg: avg, min: 1000/max, frames: d.length };
+        APP.stress.css = r;
+        $('#cssResult').innerHTML = kvRows([
+          ['平均帧率', nf(r.avg,1) + ' fps'],
+          ['最低帧率', nf(r.min,1) + ' fps'],
+          ['合成层数量', '120'],
+          ['采样帧数', String(r.frames)]
+        ]);
+        $('#cssState').textContent = '完成 · ' + nf(r.avg,0) + ' fps';
+        setStressRunning('css', false);
+        computeScores();
+        resolve(r);
+      }
+    }
+    requestAnimationFrame(loop);
+  });
+}
+/* --- 计算基准 --- */
+function runBench(){
+  setStressRunning('bench', true);
+  var acc = 0, t, i, s;
+  t = performance.now();
+  for(i=0;i<2000000;i++){ acc += Math.sqrt(i & 1023) * 0.5; }
+  var mathMs = performance.now() - t;
+  t = performance.now(); s = '';
+  for(i=0;i<40000;i++){ s += 'chunk' + (i & 7); }
+  var strMs = performance.now() - t;
+  var obj = { list: [], nums: [] };
+  for(i=0;i<1500;i++){ obj.list.push({ id:i, name:'item-' + i, val: i * 1.37, tags:['a','b'] }); obj.nums.push(i); }
+  t = performance.now();
+  for(i=0;i<20;i++){ var js = JSON.stringify(obj); JSON.parse(js); }
+  var jsonMs = performance.now() - t;
+  var arr = new Float64Array(200000);
+  for(i=0;i<arr.length;i++){ arr[i] = Math.random() * 1e6; }
+  t = performance.now(); arr.sort(); var sortMs = performance.now() - t;
+  var r = {
+    mathMs: mathMs, mathOps: 2000000 / (mathMs/1000),
+    strMs: strMs, strOps: 40000 / (strMs/1000),
+    jsonMs: jsonMs, jsonRounds: 20 / (jsonMs/1000),
+    sortMs: sortMs, sortOps: 200000 / (sortMs/1000)
+  };
+  APP.stress.bench = r;
+  $('#benchResult').innerHTML = kvRows([
+    ['浮点循环 200 万次', nf(r.mathMs,1) + ' ms · ' + big(r.mathOps) + ' ops/s'],
+    ['字符串拼接 4 万次', nf(r.strMs,1) + ' ms · ' + big(r.strOps) + ' ops/s'],
+    ['JSON 往返 20 次', nf(r.jsonMs,1) + ' ms · ' + nf(r.jsonRounds,1) + ' 轮/s'],
+    ['Float64 排序 20 万', nf(r.sortMs,1) + ' ms · ' + big(r.sortOps) + ' ops/s']
+  ]);
+  $('#benchState').textContent = '完成';
+  setStressRunning('bench', false);
+  computeScores();
+  return Promise.resolve(r);
+}
+/* --- 内存 --- */
+function runMemTest(){
+  setStressRunning('mem', true);
+  var chunkMB = 4, count = 8, bufs = [], wrote = 0, busy = 0;
+  return (function step(i){
+    if(CANCEL || i >= count){
+      var mb = wrote;
+      bufs.length = 0;
+      var heap = (performance.memory && performance.memory.usedJSHeapSize) || null;
+      var r = { mb: mb, ms: busy, mbps: mb / (busy/1000), heap: heap };
+      APP.stress.mem = r;
+      $('#memResult').innerHTML = kvRows([
+        ['分配缓冲', mb + ' MB'],
+        ['分配 + 写入耗时', nf(busy,2) + ' ms'],
+        ['内存带宽', nf(r.mbps,0) + ' MB/s'],
+        ['JS 堆占用', heap ? bytes(heap) : '不提供 performance.memory']
+      ]);
+      $('#memState').textContent = '完成 · ' + nf(r.mbps,0) + ' MB/s';
+      setStressRunning('mem', false);
+      computeScores();
+      return Promise.resolve(r);
+    }
+    var t0 = performance.now();
+    var b = new Uint8Array(chunkMB * 1024 * 1024);
+    b.fill((i * 37) & 255);
+    busy += performance.now() - t0;
+    bufs.push(b); wrote += chunkMB;
+    return nextFrame().then(function(){ return step(i+1); });
+  })(0);
+}
+
+/* --- 评分 --- */
+function mapScore(v, min, max){
+  if(typeof v !== 'number' || !isFinite(v)) return 0;
+  return Math.round(clamp((v - min) / (max - min) * 100, 0, 100));
+}
+function computeScores(){
+  var s = APP.stress, sc = {};
+  if(s.dom) sc.dom = mapScore(s.dom.nodesPerSec, 8000, 120000);
+  if(s.fps) sc.fps = mapScore(s.fps.avg, 30, 60);
+  if(s.css) sc.css = mapScore(s.css.avg, 30, 60);
+  if(s.bench) sc.bench = mapScore(s.bench.mathOps, 5e6, 6e7);
+  if(s.mem) sc.mem = mapScore(s.mem.mbps, 150, 3000);
+  APP.scores = sc;
+  renderScores();
+}
+function renderScores(){
+  var sc = APP.scores;
+  var defs = [
+    ['dom','DOM 构建','节点/秒'],
+    ['fps','Canvas 帧率','fps'],
+    ['css','合成能力','fps'],
+    ['bench','JS 运算','ops/s'],
+    ['mem','内存带宽','MB/s']
+  ];
+  var totalW = 0, totalS = 0, weights = { dom:0.2, fps:0.25, css:0.1, bench:0.3, mem:0.15 };
+  Object.keys(sc).forEach(function(k){ if(weights[k]){ totalW += weights[k]; totalS += sc[k] * weights[k]; } });
+  var total = totalW ? Math.round(totalS / totalW) : 0;
+  APP.total = total;
+
+  var cards = defs.map(function(d){
+    var v = sc[d[0]];
+    var valText = v == null ? '—' : v;
+    var cls = v == null ? '' : (v >= 75 ? '' : (v >= 50 ? ' warn' : ' bad'));
+    return '<div class="card tight"><div class="metric"><div class="m-k">' + esc(d[1]) + '</div>' +
+      '<div class="m-v">' + valText + '<span style="font-size:11px;color:var(--dim2)"> /100</span></div>' +
+      '<div class="m-n">' + esc(d[2]) + '</div></div>' +
+      '<div class="bar' + cls + '"><i style="width:' + (v||0) + '%"></i></div></div>';
+  });
+  cards.push('<div class="card tight" style="border-color:rgba(56,189,248,.4)"><div class="metric"><div class="m-k">综合性能</div>' +
+    '<div class="m-v" style="color:#7dd3fc">' + (totalW ? total : '—') + '<span style="font-size:11px;color:var(--dim2)"> /100</span></div>' +
+    '<div class="m-n">' + (totalW ? grade(total) + ' · 已完成 ' + Object.keys(sc).length + ' / 5 项' : '尚未完成测试') + '</div></div>' +
+    '<div class="bar"><i style="width:' + total + '%"></i></div></div>');
+  $('#stressScoreCards').innerHTML = cards.join('');
+
+  var rows = [];
+  if(APP.stress.dom) rows.push(['DOM 吞吐', big(APP.stress.dom.nodesPerSec) + ' 节点/秒', sc.dom]);
+  if(APP.stress.fps) rows.push(['Canvas 平均帧率', nf(APP.stress.fps.avg,1) + ' fps', sc.fps]);
+  if(APP.stress.css) rows.push(['合成平均帧率', nf(APP.stress.css.avg,1) + ' fps', sc.css]);
+  if(APP.stress.bench) rows.push(['浮点吞吐', big(APP.stress.bench.mathOps) + ' ops/s', sc.bench]);
+  if(APP.stress.mem) rows.push(['内存带宽', nf(APP.stress.mem.mbps,0) + ' MB/s', sc.mem]);
+  $('#stressSummary').innerHTML = rows.length
+    ? kvRows(rows.map(function(r){ return [r[0], r[1] + ' · ' + r[2] + ' 分']; }))
+    : '<div class="dim" style="font-size:12.5px">运行任意一项测试后这里会汇总关键指标。</div>';
+}
+function grade(v){
+  return v >= 85 ? '优秀' : v >= 70 ? '良好' : v >= 55 ? '一般' : v >= 40 ? '偏弱' : '较弱';
+}
+
+/* --- 全部运行 --- */
+async function runAll(){
+  if(RUNNING) return;
+  RUNNING = true; CANCEL = false;
+  $('#btnRunAll').disabled = true;
+  $('#btnStop').disabled = false;
+  var steps = [
+    ['DOM 构建与布局', runDOMTest, 22],
+    ['Canvas 帧率', function(){ return runFPSTest(3000); }, 42],
+    ['合成动画', function(){ return runCSSTest(2500); }, 62],
+    ['计算基准', runBench, 84],
+    ['内存分配', runMemTest, 100]
+  ];
+  for(var i=0;i<steps.length;i++){
+    if(CANCEL) break;
+    setStressStatus('正在测试：' + steps[i][0]);
+    try{ await steps[i][1](); }catch(e){ console.warn(e); }
+    setProgress(steps[i][2] * 0.9);
+    await nextFrame();
+  }
+  setProgress(CANCEL ? 0 : 100);
+  setStressStatus(CANCEL ? '已停止' : '全部完成');
+  RUNNING = false;
+  $('#btnRunAll').disabled = false;
+  $('#btnStop').disabled = true;
+  toast(CANCEL ? '测试已停止' : '压测完成，综合得分 ' + (APP.total || '—'), CANCEL ? 'err' : 'ok');
+}
+
+function init(){
+  renderScores();
+  $$('[data-test]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var k = btn.getAttribute('data-test');
+      if(k === 'dom') runDOMTest();
+      else if(k === 'fps') runFPSTest(3000);
+      else if(k === 'css') runCSSTest(2500);
+      else if(k === 'bench') runBench();
+      else if(k === 'mem') runMemTest();
+    });
+  });
+  $('#btnRunAll').addEventListener('click', function(){ CANCEL = false; runAll(); });
+  $('#btnStop').addEventListener('click', function(){
+    CANCEL = true; setStressStatus('正在停止…');
+    $('#domStage').innerHTML = '';
+  });
+}
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', init); }
+else { init(); }
+})();
+</script>
+</body>
+</html>
