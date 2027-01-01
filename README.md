@@ -1,3 +1,3 @@
-# yu.ai-update
+# 网页存储库
 
-用于软件更新列表
+添加支持的更新：update.json
