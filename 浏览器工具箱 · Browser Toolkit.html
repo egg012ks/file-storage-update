@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>浏览器工具箱 · Browser Toolkit</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#070a11; --panel:#0d1320; --panel2:#0a1019; --line:#1c2534;
+  --txt:#e6edf7; --dim:#8b9bb4; --dim2:#5d6b81;
+  --accent:#38bdf8; --accent2:#a78bfa; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 600px at 12% -8%,rgba(56,189,248,.13),transparent 60%),
+    radial-gradient(900px 520px at 88% 0%,rgba(167,139,250,.12),transparent 62%),
+    var(--bg);
+  color:var(--txt); font-family:var(--sans); font-size:14px; line-height:1.65;
+  -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(circle at 50% 0%,#000 30%,transparent 82%);
+}
+a{color:var(--accent);text-decoration:none}
+/* ---------- topbar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  background:rgba(7,10,17,.82); border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1180px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.brand .logo{
+  width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+  background:linear-gradient(140deg,var(--accent),var(--accent2));
+  display:grid;place-items:center;color:#06121c;font-family:var(--mono);font-weight:700;font-size:13px;
+  box-shadow:0 0 24px rgba(56,189,248,.35);
+}
+.brand small{display:block;font-weight:400;font-size:10.5px;color:var(--dim2);letter-spacing:1.4px;font-family:var(--mono)}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+nav::-webkit-scrollbar{display:none}
+.nav-item{
+  border:1px solid transparent;background:transparent;color:var(--dim);
+  padding:7px 12px;border-radius:9px;cursor:pointer;font-size:13px;white-space:nowrap;
+  font-family:inherit;transition:.18s;
+}
+.nav-item:hover{color:var(--txt);background:rgba(255,255,255,.05)}
+.nav-item.active{color:#06121c;background:linear-gradient(120deg,var(--accent),#7dd3fc);font-weight:700}
+/* ---------- layout ---------- */
+main{max-width:1180px;margin:0 auto;padding:26px 20px 70px;position:relative;z-index:1}
+.view{display:none;animation:fade .28s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero{margin-bottom:24px}
+.hero h1{margin:0 0 8px;font-size:clamp(22px,3.4vw,30px);letter-spacing:-.4px}
+.hero p{margin:0;color:var(--dim);max-width:760px}
+.grad{background:linear-gradient(100deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2.sec{font-size:15px;margin:26px 0 12px;display:flex;align-items:center;gap:9px;color:#cfe0f5}
+h2.sec::before{content:"";width:4px;height:15px;border-radius:2px;background:linear-gradient(var(--accent),var(--accent2))}
+.grid{display:grid;gap:14px}
+.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:880px){.cols-2,.cols-3,.cols-4{grid-template-columns:1fr}}
+@media(max-width:880px){#envCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#envCards .card{padding:12px}.grid{gap:12px}}
+@media(min-width:881px) and (max-width:1080px){.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{
+  background:linear-gradient(180deg,#101828 0%,var(--panel2) 100%);
+  border:1px solid var(--line); border-radius:14px; padding:16px 16px 15px;
+  position:relative; overflow:hidden;
+}
+.card.tight{padding:13px 15px}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.card-t{font-size:13px;font-weight:600;color:#cbd9ec;letter-spacing:.2px}
+.card-sub{font-size:11.5px;color:var(--dim2);font-family:var(--mono)}
+.metric .m-k{font-size:11px;color:var(--dim2);font-family:var(--mono);letter-spacing:.6px;text-transform:uppercase}
+.metric .m-v{font-size:19px;font-weight:700;margin-top:4px;word-break:break-word;line-height:1.35}
+.metric .m-v.sm{font-size:14px;font-weight:600}
+.metric .m-n{font-size:11.5px;color:var(--dim);margin-top:2px}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)}
+/* ---------- table/kv ---------- */
+.kv{display:flex;flex-direction:column;gap:0}
+.kv-row{display:grid;grid-template-columns:132px 1fr;gap:12px;padding:7px 2px;border-bottom:1px dashed rgba(28,37,52,.9);font-size:12.5px}
+.kv-row:last-child{border-bottom:0}
+.kv-k{color:var(--dim2);font-family:var(--mono);font-size:11.5px}
+.kv-v{color:#dae6f5;word-break:break-word;font-family:var(--mono);font-size:12px}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.tbl th{text-align:left;color:var(--dim2);font-weight:500;font-size:11px;letter-spacing:.6px;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line);font-family:var(--mono)}
+table.tbl td{padding:7px 8px;border-bottom:1px dashed rgba(28,37,52,.85);font-family:var(--mono);font-size:12px}
+table.tbl tr:last-child td{border-bottom:0}
+/* ---------- buttons ---------- */
+.btn{
+  font-family:inherit;font-size:12.5px;cursor:pointer;border-radius:9px;padding:8px 14px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:#d9e6f6;
+  transition:.16s;display:inline-flex;align-items:center;gap:7px;
+}
+.btn:hover{border-color:#31465f;background:rgba(255,255,255,.08)}
+.btn.primary{background:linear-gradient(120deg,var(--accent),#22d3ee);color:#06121c;border-color:transparent;font-weight:700}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:5px 10px;font-size:11.5px;font-family:var(--mono)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* ---------- bars ---------- */
+.bar{height:7px;border-radius:99px;background:#16202f;overflow:hidden;margin-top:7px}
+.bar>i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar.warn>i{background:linear-gradient(90deg,#fbbf24,#f97316)}
+.bar.bad>i{background:linear-gradient(90deg,#f87171,#ef4444)}
+/* ---------- chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  font-family:var(--mono);font-size:11.5px;padding:4px 8px;border-radius:7px;
+  border:1px solid var(--line);color:var(--dim);background:rgba(255,255,255,.02);
+  display:inline-flex;align-items:center;gap:5px;
+}
+.chip.ok{color:#a7f3d0;border-color:rgba(52,211,153,.34);background:rgba(52,211,153,.09)}
+.chip.no{color:#6b7a90;border-color:rgba(120,132,150,.22);background:rgba(255,255,255,.015);text-decoration:line-through;text-decoration-color:rgba(120,132,150,.5)}
+.chip .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.badge{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--dim)}
+.badge.good{color:#a7f3d0;border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.1)}
+.badge.mid{color:#fde68a;border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.1)}
+.badge.low{color:#fecaca;border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.1)}
+/* ---------- stress stage ---------- */
+.stage{height:200px;overflow:hidden;position:relative;border:1px dashed #22303f;border-radius:10px;background:#070b12;padding:0}
+.stage.shared{height:auto;padding:0}
+.stage-canvas{width:100%;height:220px;display:block;border-radius:10px;background:#070b12;border:1px solid var(--line)}
+.stress-field{position:relative;height:190px;overflow:hidden;border-radius:10px;background:#070b12;border:1px solid var(--line)}
+.stress-dot{position:absolute;width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#38bdf8,#a78bfa);will-change:transform,opacity;animation:dotFloat 2.4s ease-in-out infinite alternate}
+@keyframes dotFloat{
+  0%{transform:translate3d(0,0,0) scale(.7) rotate(0deg);opacity:.35}
+  100%{transform:translate3d(0,-46px,0) scale(1.25) rotate(38deg);opacity:1}
+}
+.stage-item{height:5px;margin:0 6px 1px;border-radius:2px;background:linear-gradient(90deg,rgba(56,189,248,.5),rgba(167,139,250,.42));font-size:0;line-height:0}
+/* ---------- inputs ---------- */
+textarea,input[type=text]{
+  width:100%;background:#070b12;border:1px solid var(--line);border-radius:9px;color:#dbe8f7;
+  font-family:var(--mono);font-size:12.5px;padding:10px 11px;outline:none;transition:.16s;resize:vertical;
+}
+textarea:focus,input[type=text]:focus{border-color:#2f6d8f;box-shadow:0 0 0 3px rgba(56,189,248,.1)}
+textarea{min-height:92px;line-height:1.6}
+label.fl{display:block;font-size:11px;color:var(--dim2);font-family:var(--mono);letter-spacing:.6px;margin:0 0 6px}
+pre.out{
+  margin:0;background:#070b12;border:1px solid var(--line);border-radius:9px;padding:11px;
+  font-family:var(--mono);font-size:12px;color:#bfe3ff;white-space:pre-wrap;word-break:break-all;
+  max-height:240px;overflow:auto;min-height:44px;line-height:1.6;
+}
+.hint{font-size:11.5px;color:var(--dim2);margin-top:8px;line-height:1.6}
+/* ---------- toasts ---------- */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:rgba(13,19,32,.96);border:1px solid #2b3d53;border-left:3px solid var(--accent);
+  color:#dbe8f7;padding:9px 14px;border-radius:9px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.45);
+  animation:tin .22s ease;max-width:320px;
+}
+.toast.err{border-left-color:var(--bad)}
+.toast.ok{border-left-color:var(--ok)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ---------- misc ---------- */
+.rowline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(28,37,52,.85);font-size:12.5px}
+.rowline:last-child{border-bottom:0}
+.rowline .l{color:var(--dim)}
+.rowline .r{font-family:var(--mono);color:#dbe8f7}
+.foot{color:var(--dim2);font-size:11.5px;margin-top:34px;line-height:1.8;border-top:1px solid var(--line);padding-top:16px}
+.loader{width:14px;height:14px;border-radius:50%;border:2px solid rgba(56,189,248,.25);border-top-color:var(--accent);animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cols-2 > .card{min-width:0}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-label="浏览器工具箱">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#06121c" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.6"></circle>
+          <ellipse cx="12" cy="12" rx="4" ry="8.6"></ellipse>
+          <path d="M3.6 8.9h16.8M3.6 15.1h16.8"></path>
+        </svg>
+      </div>
+      <div>浏览器工具箱<small>BROWSER TOOLKIT</small></div>
+    </div>
+    <nav id="nav">
+      <button class="nav-item" data-view="overview">总览</button>
+      <button class="nav-item" data-view="ua">版本识别</button>
+      <button class="nav-item" data-view="stress">性能压测</button>
+      <button class="nav-item" data-view="features">特性检测</button>
+      <button class="nav-item" data-view="network">网络与存储</button>
+      <button class="nav-item" data-view="tools">小工具</button>
+    </nav>
+    <button class="btn primary sm" id="btnReport">生成报告</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ================= View: 总览 ================= -->
+<section class="view" id="view-overview">
+  <div class="hero">
+    <h1>你正在运行的浏览器，<span class="grad">到底是什么</span></h1>
+    <p>纯前端运行，不上传任何数据。这里集成了版本识别、性能压测、特性检测、网络与存储诊断，以及一组网页开发常用的小工具。</p>
+  </div>
+
+  <div class="grid cols-4" id="envCards"></div>
+
+  <h2 class="sec">体检速览</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="card-h"><div class="card-t">浏览器现代化程度</div><div class="card-sub" id="modSub">—</div></div>
+      <div class="metric"><div class="m-v" id="modScore">—</div><div class="m-n" id="modNote">扫描 Web / CSS / 设备 API 支持情况</div></div>
+      <div class="bar" id="modBar"><i></i></div>
+      <div class="chips" id="modGaps" style="margin-top:12px"></div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn sm" data-goto="features">查看特性明细</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">页面加载性能</div><div class="card-sub">NAVIGATION TIMING</div></div>
+      <div id="navTimingBox" class="kv"></div>
+    </div>
+  </div>
+
+  <h2 class="sec">快速入口</h2>
+  <div class="grid cols-3">
+    <div class="card">
+      <div class="card-t">版本识别</div>
+      <p class="dim" style="font-size:12.5px;margin:6px 0 12px">解析 User-Agent、内核、系统、Client Hints 高熵值，一眼看清浏览器身份。</p>
+      <button class="btn sm" data-goto="ua">开始识别 →</button>
+    </div>
+    <div class="card">
+      <div class="card-t">性能压测</div>
+      <p class="dim" style="font-size:12.5px;margin:6px 0 12px">DOM 插入、Canvas 帧率、合成动画、计算基准、内存分配五项实测并打分。</p>
+      <button class="btn sm" data-goto="stress">进入压测 →</button>
+    </div>
+    <div class="card">
+      <div class="card-t">小工具</div>
+      <p class="dim" style="font-size:12.5px;margin:6px 0 12px">URL 编解码、Base64、JSON 格式化、SHA 摘要、时间戳转换、UUID 生成。</p>
+      <button class="btn sm" data-goto="tools">打开工具 →</button>
+    </div>
+  </div>
+
+  <div class="foot">
+    所有检测均在本地完成；压测会短时占用 CPU 与内存，运行中如出现卡顿属正常现象。
+  </div>
+</section>
+
+<!-- ================= View: 版本识别 ================= -->
+<section class="view" id="view-ua">
+  <div class="hero">
+    <h1>版本识别</h1>
+    <p>优先使用 UA-CH（User-Agent Client Hints）的准确信息，缺失时回退到 User-Agent 字符串解析。</p>
+  </div>
+
+  <div class="grid cols-4" id="uaCards"></div>
+
+  <h2 class="sec">解析明细</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="card-h"><div class="card-t">识别结果</div><div class="card-sub">PARSED</div></div>
+      <div id="uaParsed" class="kv"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">原始 User-Agent</div><div class="card-sub" id="uaLen">—</div></div>
+      <pre class="out" id="uaRaw" style="max-height:130px">—</pre>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" id="btnCopyUA">复制 UA</button>
+      </div>
+      <div class="hint">UA 字符串正被主流浏览器逐步冻结，同版本号的 UA 可能不再跟随真实版本变化，因此高熵 Client Hints 更可信。</div>
+    </div>
+  </div>
+
+  <h2 class="sec">Client Hints 高熵值</h2>
+  <div class="card">
+    <div class="card-h"><div class="card-t">navigator.userAgentData</div><div class="card-sub" id="chStatus">—</div></div>
+    <div id="chBox" class="kv"></div>
+  </div>
+
+  <h2 class="sec">navigator 属性全表</h2>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="max-height:420px;overflow:auto">
+      <table class="tbl"><thead><tr><th style="width:230px">属性</th><th>取值</th></tr></thead><tbody id="navProps"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= View: 性能压测 ================= -->
+<section class="view" id="view-stress">
+  <div class="hero">
+    <h1>性能压测</h1>
+    <p>五项本地实测：DOM 构建与布局、Canvas 2D 帧率、CSS 合成层动画、JavaScript 计算基准、内存分配带宽。分数用于同一台设备的前后对比，不宜跨设备横向比较。</p>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="btn-row">
+      <button class="btn primary" id="btnRunAll">▶ 运行全部测试</button>
+      <button class="btn" id="btnStop" disabled>■ 停止</button>
+      <span class="card-sub" id="stressStatus">就绪</span>
+    </div>
+    <div class="bar" id="stressBar" style="margin-top:12px"><i></i></div>
+  </div>
+
+  <div class="grid cols-4" id="stressScoreCards"></div>
+
+  <h2 class="sec">单项测试</h2>
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="card-h"><div class="card-t">① DOM 构建与强制布局</div><div class="card-sub" id="domState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">分帧插入 3000 个节点，测量构建耗时、吞吐与一次强制同步布局的成本。</p>
+      <div class="stage" id="domStage"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="dom">运行</button></div>
+      <div id="domResult" class="kv" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">② Canvas 2D 渲染帧率</div><div class="card-sub" id="fpsState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">400 个粒子持续绘制 3 秒，统计平均帧率、最低帧率与掉帧比例。</p>
+      <canvas class="stage-canvas" id="fpsCanvas"></canvas>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="fps">运行</button></div>
+      <div id="fpsResult" class="kv" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">③ CSS 合成动画压力</div><div class="card-sub" id="cssState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">120 个独立合成层同时做 transform 动画，2.5 秒内的帧率表现，反映合成器与 GPU 能力。</p>
+      <div class="stress-field" id="cssField"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="css">运行</button></div>
+      <div id="cssResult" class="kv" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">④ JavaScript 计算基准</div><div class="card-sub" id="benchState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">浮点循环、字符串拼接、JSON 序列化往返、TypedArray 排序四项基准。</p>
+      <div id="benchResult" class="kv"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="bench">运行</button></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">⑤ 内存分配带宽</div><div class="card-sub" id="memState">未运行</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">连续分配并写入 8 × 4MB 缓冲区，测量分配与写入带宽，结束后立即释放。</p>
+      <div id="memResult" class="kv"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-test="mem">运行</button></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">汇总</div><div class="card-sub">SUMMARY</div></div>
+      <div id="stressSummary" class="kv"></div>
+      <div class="hint">评分映射区间为经验值：帧率 30–60fps、DOM 吞吐 8k–120k 节点/秒 等。仅供趋势参考。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= View: 特性检测 ================= -->
+<section class="view" id="view-features">
+  <div class="hero">
+    <h1>特性检测</h1>
+    <p>按类别逐项探测当前浏览器真实支持的 Web API 与 CSS 能力。检测结果来自运行时对象，而非 UA 猜测。</p>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="grid cols-3" style="align-items:end">
+      <div class="metric"><div class="m-k">Supported</div><div class="m-v" id="featCount">—</div><div class="m-n">已支持项目数</div></div>
+      <div class="metric"><div class="m-k">Coverage</div><div class="m-v" id="featPct">—</div><div class="m-n">整体覆盖率</div></div>
+      <div class="metric"><div class="m-k">Gaps</div><div class="m-v" id="featGap" style="font-size:14px;font-weight:600">—</div><div class="m-n">主要缺口</div></div>
+    </div>
+  </div>
+  <div id="featGroups" class="grid cols-2"></div>
+</section>
+
+<!-- ================= View: 网络与存储 ================= -->
+<section class="view" id="view-network">
+  <div class="hero">
+    <h1>网络与存储</h1>
+    <p>连接质量、同源请求往返时延、缓存与存储配额、Cookie 可用性等运行时环境信息。</p>
+  </div>
+
+  <div class="grid cols-2">
+    <div class="card">
+      <div class="card-h"><div class="card-t">连接信息</div><div class="card-sub">NETWORK INFORMATION</div></div>
+      <div id="netInfo" class="kv"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">同源往返时延</div><div class="card-sub" id="pingState">未测试</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">对当前页面发起 4 次带随机参数的请求，取中位数作为 RTT 参考。</p>
+      <div id="pingResult" class="kv"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" id="btnPing">开始测试</button></div>
+      <div class="hint">本页以本地文件方式打开时，同源请求会被浏览器拦截，属预期结果。</div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">存储配额</div><div class="card-sub">STORAGE MANAGER</div></div>
+      <div id="storageInfo" class="kv"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" id="btnStorage">刷新</button></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div class="card-t">Cookies 与本地存储</div><div class="card-sub">WRITABLE CHECK</div></div>
+      <div id="cookieInfo" class="kv"></div>
+      <div class="btn-row" style="margin-top:12px"><button class="btn sm" id="btnCookie">重新检测</button></div>
+      <div class="hint">第三方 Cookie 被拦截、无痕模式下 localStorage 受限都可能表现为写入失败，可据此粗略判断限制状态。</div>
+    </div>
+  </div>
+
+  <h2 class="sec">资源加载明细</h2>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="max-height:340px;overflow:auto">
+      <table class="tbl"><thead><tr><th>资源</th><th style="width:110px">类型</th><th style="width:90px">耗时</th><th style="width:100px">传输</th></tr></thead><tbody id="resRows"><tr><td colspan="4" class="dim">暂无记录</td></tr></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ================= View: 小工具 ================= -->
+<section class="view" id="view-tools">
+  <div class="hero">
+    <h1>网页小工具</h1>
+    <p>开发调试时常备的几件小工具，全部本地计算、即时出结果。</p>
+  </div>
+
+  <div class="grid cols-2">
+    <!-- URL -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">URL 编解码 / 结构解析</div><div class="card-sub">URL</div></div>
+      <label class="fl">输入</label>
+      <textarea id="urlIn" placeholder="https://example.com/a/b?x=1&y=中文#hash">https://example.com/path/a b?x=1&y=中文&z=a+b#片段</textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-url="encode">编码组件</button>
+        <button class="btn sm" data-url="decode">解码</button>
+        <button class="btn sm" data-url="parse">解析结构</button>
+      </div>
+      <pre class="out" id="urlOut" style="margin-top:10px">—</pre>
+    </div>
+
+    <!-- Base64 -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">Base64（UTF-8 安全）</div><div class="card-sub">BASE64</div></div>
+      <label class="fl">输入</label>
+      <textarea id="b64In" placeholder="任意文本或 Base64 字符串">豆包 · Browser Toolkit</textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-b64="encode">编码</button>
+        <button class="btn sm" data-b64="decode">解码</button>
+        <button class="btn sm" data-b64="swap">结果回填输入</button>
+      </div>
+      <pre class="out" id="b64Out" style="margin-top:10px">—</pre>
+      <div class="hint">使用 TextEncoder/TextDecoder 处理多字节字符，不会出现 btoa 的 “InvalidCharacterError”。</div>
+    </div>
+
+    <!-- JSON -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">JSON 格式化</div><div class="card-sub">JSON</div></div>
+      <label class="fl">输入</label>
+      <textarea id="jsonIn" style="min-height:110px">{"name":"toolkit","tags":["browser","bench"],"spec":{"fps":60,"dpr":2}}</textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-json="pretty">格式化</button>
+        <button class="btn sm" data-json="minify">压缩</button>
+        <button class="btn sm" data-json="keys">统计结构</button>
+      </div>
+      <pre class="out" id="jsonOut" style="margin-top:10px">—</pre>
+    </div>
+
+    <!-- Hash -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">哈希摘要</div><div class="card-sub">WEB CRYPTO</div></div>
+      <label class="fl">输入</label>
+      <textarea id="hashIn">browser toolkit</textarea>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" data-hash="SHA-256">SHA-256</button>
+        <button class="btn sm" data-hash="SHA-1">SHA-1</button>
+        <button class="btn sm" data-hash="SHA-384">SHA-384</button>
+      </div>
+      <pre class="out" id="hashOut" style="margin-top:10px">—</pre>
+    </div>
+
+    <!-- Timestamp -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">时间戳转换</div><div class="card-sub" id="tsNow">—</div></div>
+      <label class="fl">输入（秒 / 毫秒 / 可读日期）</label>
+      <input type="text" id="tsIn" placeholder="例如 1735689600 或 2027-01-01 12:00:00">
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn sm" id="btnTsNow">填入当前</button>
+        <button class="btn sm" id="btnTsRun">转换</button>
+      </div>
+      <div id="tsOut" class="kv" style="margin-top:10px"></div>
+    </div>
+
+    <!-- UUID -->
+    <div class="card">
+      <div class="card-h"><div class="card-t">UUID / 随机串</div><div class="card-sub">RANDOM</div></div>
+      <p class="dim" style="font-size:12px;margin:0 0 10px">优先使用 <span class="mono">crypto.randomUUID()</span>，不可用时回退到 getRandomValues 拼装 v4。</p>
+      <div class="btn-row">
+        <button class="btn sm" id="btnUuid">生成 UUID v4</button>
+        <button class="btn sm" id="btnRnd">生成 16 位随机串</button>
+        <button class="btn sm" id="btnRnd2">生成 32 位随机串</button>
+      </div>
+      <pre class="out" id="uuidOut" style="margin-top:10px">—</pre>
+      <div class="hint">双击任意结果区域即可一键复制。</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div id="toasts"></div>
+
+<script>
+(function(){
+"use strict";
+/* =========================================================
+   0. 基础工具
+   ========================================================= */
+var $ = function(s,r){ return (r||document).querySelector(s); };
+var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+var nextFrame = function(){ return new Promise(function(res){ requestAnimationFrame(function(){ res(); }); }); };
+var clamp = function(v,a,b){ return Math.min(b, Math.max(a, v)); };
+var esc = function(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+};
+var nf = function(n,d){
+  if(typeof n !== 'number' || !isFinite(n)) return '—';
+  d = d == null ? 1 : d;
+  return n.toFixed(d);
+};
+var big = function(n){
+  if(typeof n !== 'number' || !isFinite(n)) return '—';
+  if(Math.abs(n) >= 1e9) return (n/1e9).toFixed(2) + 'B';
+  if(Math.abs(n) >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if(Math.abs(n) >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return String(Math.round(n));
+};
+var bytes = function(n){
+  if(n == null || !isFinite(n)) return '—';
+  var u = ['B','KB','MB','GB','TB'], i = 0;
+  while(n >= 1024 && i < u.length-1){ n /= 1024; i++; }
+  return n.toFixed(i ? 1 : 0) + ' ' + u[i];
+};
+function toast(msg, kind){
+  var box = $('#toasts');
+  if(!box) return;
+  var el = document.createElement('div');
+  el.className = 'toast ' + (kind || '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(function(){
+    el.style.transition = 'opacity .25s, transform .25s';
+    el.style.opacity = '0'; el.style.transform = 'translateY(6px)';
+    setTimeout(function(){ el.remove(); }, 260);
+  }, 2300);
+}
+function copyText(txt){
+  var done = function(){ toast('已复制到剪贴板','ok'); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove(); done();
+    }catch(e){ toast('复制失败，请手动选择','err'); }
+  }
+}
+function kvRows(rows){
+  return rows.map(function(r){
+    var v = r[1];
+    var cls = r[2] ? ' ' + r[2] : '';
+    return '<div class="kv-row"><span class="kv-k">' + esc(r[0]) + '</span><span class="kv-v' + cls + '">' + (v === undefined || v === null || v === '' ? '<span class="dim">—</span>' : esc(v)) + '</span></div>';
+  }).join('');
+}
+
+var APP = { env:{}, ua:null, ch:null, features:null, stress:{}, scores:{}, net:{} };
+
+/* =========================================================
+   1. 路由
+   ========================================================= */
+var VIEWS = ['overview','ua','stress','features','network','tools'];
+function route(){
+  var h = (location.hash || '').replace(/^#/, '');
+  var id = VIEWS.indexOf(h) > -1 ? h : 'overview';
+  $$('.view').forEach(function(v){ v.classList.toggle('active', v.id === 'view-' + id); });
+  $$('.nav-item').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-view') === id); });
+  if(id === 'network') refreshResources();
+  window.scrollTo(0, 0);
+}
+$$('.nav-item').forEach(function(b){
+  b.addEventListener('click', function(){ location.hash = b.getAttribute('data-view'); });
+});
+$$('[data-goto]').forEach(function(b){
+  b.addEventListener('click', function(){ location.hash = b.getAttribute('data-goto'); });
+});
+
+/* =========================================================
+   2. UA 解析
+   ========================================================= */
+var BROWSERS = [
+  ['微信内置浏览器', /MicroMessenger\/([\d.]+)/i],
+  ['企业微信', /wxwork\/([\d.]+)/i],
+  ['QQ 内置浏览器', /QQBrowser\/([\d.]+)/i],
+  ['钉钉', /DingTalk\/([\d.]+)/i],
+  ['飞书', /Lark\/([\d.]+)|Feishu\/([\d.]+)/i],
+  ['夸克', /Quark\/([\d.]+)/i],
+  ['UC 浏览器', /(?:UCBrowser|UCWEB)\/([\d.]+)/i],
+  ['百度 App', /baiduboxapp[\/\s]([\d.]*)/i],
+  ['三星浏览器', /SamsungBrowser\/([\d.]+)/i],
+  ['Edge', /(?:Edg|Edge|EdgA|EdgiOS|Edg\/)\/?([\d.]+)/i],
+  ['Opera', /(?:OPR|Opera|OPT)\/?\s?([\d.]+)/i],
+  ['Vivaldi', /Vivaldi\/([\d.]+)/i],
+  ['Brave', /Brave\/([\d.]+)/i],
+  ['Yandex', /YaBrowser\/([\d.]+)/i],
+  ['Firefox', /(?:Firefox|FxiOS)\/([\d.]+)/i],
+  ['Chrome', /(?:Chrome|CriOS|CrMo|Chromium)\/([\d.]+)/i],
+  ['Safari', /Version\/([\d.]+).*Safari/i],
+  ['Internet Explorer', /(?:MSIE\s([\d.]+)|Trident\/.*rv:([\d.]+))/i]
+];
+function parseUA(ua){
+  var out = {
+    raw: ua,
+    browser: { name:'未知', version:'' },
+    engine: { name:'未知', version:'' },
+    os: { name:'未知', version:'' },
+    device: { type:'桌面设备', model:'' },
+    flags: []
+  };
+  for(var i=0;i<BROWSERS.length;i++){
+    var m = ua.match(BROWSERS[i][1]);
+    if(m){ out.browser.name = BROWSERS[i][0]; out.browser.version = m[1] || m[2] || ''; break; }
+  }
+  // 引擎 / 内核
+  if(/Trident\//.test(ua)){
+    out.engine.name = 'Trident'; var t = ua.match(/Trident\/([\d.]+)/); out.engine.version = t ? t[1] : '';
+  } else if(/Presto\//.test(ua)){
+    out.engine.name = 'Presto';
+  } else if(/AppleWebKit\//.test(ua)){
+    var wk = ua.match(/AppleWebKit\/([\d.]+)/);
+    out.engine.version = wk ? wk[1] : '';
+    var isiOS = /iPhone|iPad|iPod/.test(ua);
+    var isChromium = /(?:Chrome|Chromium|CriOS|Edg|OPR|SamsungBrowser|MQQBrowser)\//.test(ua);
+    out.engine.name = (isChromium && !isiOS) ? 'Blink' : 'WebKit';
+    if(isiOS && out.engine.name === 'WebKit') out.flags.push('iOS 平台所有浏览器强制使用 WebKit 内核');
+  } else if(/Gecko\/|Firefox/.test(ua)){
+    out.engine.name = 'Gecko'; out.engine.version = 'Gecko/' + (ua.match(/Gecko\/([\d]+)/)||[,''])[1];
+  }
+  // 操作系统
+  var mOS;
+  if((mOS = ua.match(/Windows NT ([\d.]+)/))){
+    var map = { '10.0':'Windows 10 / 11', '6.3':'Windows 8.1', '6.2':'Windows 8', '6.1':'Windows 7', '6.0':'Windows Vista', '5.1':'Windows XP' };
+    out.os.name = map[mOS[1]] || ('Windows NT ' + mOS[1]);
+    out.os.version = mOS[1];
+    if(mOS[1] === '10.0') out.flags.push('Windows NT 10.0 无法区分 Win10 / Win11，需看 Client Hints 的 platformVersion');
+  } else if((mOS = ua.match(/Android\s([\d.]+)/))){
+    out.os.name = 'Android'; out.os.version = mOS[1];
+  } else if((mOS = ua.match(/(?:iPhone OS|CPU OS|iOS)\s([\d_]+)/))){
+    out.os.name = 'iOS'; out.os.version = mOS[1].replace(/_/g,'.');
+  } else if((mOS = ua.match(/Mac OS X\s([\d_.]+)/))){
+    out.os.name = 'macOS'; out.os.version = mOS[1].replace(/_/g,'.');
+  } else if(/CrOS/.test(ua)){
+    out.os.name = 'ChromeOS'; var c = ua.match(/CrOS\s+\S+\s+([\d.]+)/); out.os.version = c ? c[1] : '';
+  } else if(/HarmonyOS/.test(ua)){
+    out.os.name = 'HarmonyOS'; var hm = ua.match(/HarmonyOS\s?([\d.]+)?/); out.os.version = hm ? (hm[1]||'') : '';
+  } else if(/Linux/.test(ua)){
+    out.os.name = 'Linux';
+  }
+  // 设备类型
+  if(/iPad/.test(ua) || (/Android/.test(ua) && !/Mobile/.test(ua)) || /Tablet/.test(ua)){
+    out.device.type = '平板设备';
+  } else if(/Mobi|iPhone|iPod|Android.*Mobile|Windows Phone/.test(ua)){
+    out.device.type = '移动设备';
+  } else if(/TV|SmartTV|AppleTV/.test(ua)){
+    out.device.type = '电视 / 大屏';
+  } else {
+    out.device.type = '桌面设备';
+  }
+  var model = ua.match(/;\s*([^;()]+?)\s+Build\//);
+  if(model) out.device.model = model[1];
+  // 附加标记
+  if(/;\s*wv\)/.test(ua) || (/Android/.test(ua) && /Version\/[\d.]+/.test(ua) && /Chrome\//.test(ua))){
+    out.flags.push('疑似 App 内嵌 WebView');
+  }
+  if(/HeadlessChrome|PhantomJS|Node\.js|jsdom/i.test(ua)) out.flags.push('疑似无头 / 自动化环境');
+  if(/bot|crawler|spider|slurp|bingpreview/i.test(ua)) out.flags.push('疑似爬虫 / 预览抓取');
+  if(!('ontouchstart' in window) && navigator.maxTouchPoints > 0) out.flags.push('支持触点事件但无 touchstart');
+  if(navigator.webdriver) out.flags.push('navigator.webdriver = true（自动化特征）');
+  return out;
+}
+
+/* =========================================================
+   3. Client Hints
+   ========================================================= */
+function collectClientHints(){
+  var d = navigator.userAgentData;
+  if(!d) return Promise.resolve(null);
+  var base = { brands: d.brands || [], mobile: d.mobile, platform: d.platform };
+  if(typeof d.getHighEntropyValues !== 'function') return Promise.resolve(base);
+  return d.getHighEntropyValues(['architecture','bitness','model','platformVersion','uaFullVersion','fullVersionList','wow64'])
+    .then(function(hi){ return Object.assign({}, base, hi); })
+    .catch(function(){ return base; });
+}
+
+/* =========================================================
+   4. 环境采集
+   ========================================================= */
+function gpuInfo(){
+  try{
+    var c = document.createElement('canvas');
+    var gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl');
+    if(!gl) return { vendor:'不支持 WebGL', renderer:'', version:'', maxTex:'' };
+    var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    var vendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+    var renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    return {
+      vendor: String(vendor || ''),
+      renderer: String(renderer || ''),
+      version: String(gl.getParameter(gl.VERSION) || ''),
+      maxTex: gl.getParameter(gl.MAX_TEXTURE_SIZE) || ''
+    };
+  }catch(e){ return { vendor:'检测失败', renderer:'', version:'', maxTex:'' }; }
+}
+function screenInfo(){
+  var s = window.screen || {};
+  return {
+    res: (s.width||0) + ' × ' + (s.height||0),
+    avail: (s.availWidth||0) + ' × ' + (s.availHeight||0),
+    viewport: window.innerWidth + ' × ' + window.innerHeight,
+    dpr: window.devicePixelRatio || 1,
+    colorDepth: s.colorDepth || 0,
+    orientation: (s.orientation && s.orientation.type) || ''
+  };
+}
+function navTiming(){
+  try{
+    var e = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    if(!e) return null;
+    var d = function(a,b){ return (a > 0 && b > 0) ? (b - a) : null; };
+    return {
+      dns: d(e.domainLookupStart, e.domainLookupEnd),
+      tcp: d(e.connectStart, e.connectEnd),
+      tls: (e.secureConnectionStart > 0) ? d(e.secureConnectionStart, e.connectEnd) : null,
+      ttfb: d(e.requestStart, e.responseStart),
+      download: d(e.responseStart, e.responseEnd),
+      domReady: e.domContentLoadedEventEnd || null,
+      domInteractive: e.domInteractive || null,
+      load: e.loadEventEnd || null,
+      transfer: e.transferSize || 0,
+      type: e.type || ''
+    };
+  }catch(err){ return null; }
+}
+function collectEnv(){
+  var ua = navigator.userAgent;
+  var p = parseUA(ua);
+  var sc = screenInfo();
+  var gpu = gpuInfo();
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  APP.ua = p;
+  APP.env = {
+    browser: p.browser.name + (p.browser.version ? ' ' + p.browser.version : ''),
+    engine: p.engine.name + (p.engine.version ? ' ' + p.engine.version : ''),
+    os: p.os.name + (p.os.version ? ' ' + p.os.version : ''),
+    device: p.device.type,
+    screen: sc.res,
+    viewport: sc.viewport,
+    dpr: sc.dpr,
+    cores: navigator.hardwareConcurrency || null,
+    mem: navigator.deviceMemory || null,
+    gpu: gpu.renderer || gpu.vendor,
+    gpuVendor: gpu.vendor,
+    gpuVersion: gpu.version,
+    lang: (navigator.languages && navigator.languages.join(' / ')) || navigator.language || '',
+    tz: (function(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){ return ''; } })(),
+    online: navigator.onLine,
+    conn: conn ? (conn.effectiveType || '') : '',
+    downlink: conn ? conn.downlink : null,
+    rtt: conn ? conn.rtt : null,
+    secure: window.isSecureContext,
+    touch: navigator.maxTouchPoints || 0,
+    cookieEnabled: navigator.cookieEnabled,
+    pdf: ('pdfViewerEnabled' in navigator) ? navigator.pdfViewerEnabled : null,
+    dnt: navigator.doNotTrack,
+    ua: ua
+  };
+  APP.gpu = gpu;
+  APP.screen = sc;
+  APP.conn = conn;
+}
+
+/* =========================================================
+   5. 渲染：总览
+   ========================================================= */
+function renderOverview(){
+  var e = APP.env, s = APP.screen;
+  var mq = function(q){ try{ return window.matchMedia(q).matches; }catch(err){ return false; } };
+  var pointer = mq('(pointer:fine)') ? '精确指针' : (mq('(pointer:coarse)') ? '粗略指针（触屏）' : '无指针设备');
+  var hover = mq('(hover:hover)') ? '支持悬停' : '不支持悬停';
+  var theme = mq('(prefers-color-scheme: dark)') ? '系统深色' : '系统浅色';
+  var motion = mq('(prefers-reduced-motion: reduce)') ? '已开启减少动效' : '正常动效';
+  var now = new Date();
+  var weekMap = ['周日','周一','周二','周三','周四','周五','周六'];
+  var p2 = function(n){ return (n < 10 ? '0' : '') + n; };
+  var clock = p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds());
+  var visible = (document.visibilityState === 'visible') ? '前台可见' : document.visibilityState;
+
+  var cards = [
+    ['浏览器', e.browser, 'ENGINE · ' + e.engine],
+    ['操作系统', e.os, 'DEVICE · ' + e.device],
+    ['屏幕 / 像素比', s.res, '视口 ' + s.viewport + ' · DPR ' + nf(s.dpr,2) + ' · ' + s.colorDepth + ' bit'],
+    ['CPU / 内存', (e.cores ? e.cores + ' 线程' : '—'), e.mem ? ('设备内存约 ' + e.mem + ' GB') : 'deviceMemory 不可用'],
+    ['图形硬件', e.gpu || '—', e.gpuVendor && e.gpuVendor !== e.gpu ? e.gpuVendor : (APP.gpu.maxTex ? '最大纹理 ' + APP.gpu.maxTex : '')],
+    ['网络', e.online ? '在线' : '离线', (e.conn ? e.conn.toUpperCase() + ' · ' : '') + (e.downlink != null ? e.downlink + ' Mb/s · ' : '') + (e.rtt != null ? 'RTT ' + e.rtt + 'ms' : '')],
+    ['语言 / 时区', (navigator.language || '—'), e.tz || ''],
+    ['安全上下文', e.secure ? 'HTTPS / 安全' : '非安全上下文', e.secure ? '加密上下文可用（Crypto / SW / 剪贴板）' : '部分 API 将不可用'],
+    ['输入方式', pointer, hover + ' · ' + theme + ' · ' + motion],
+    ['触控 / Cookie', e.touch + ' 触点', 'Cookie ' + (e.cookieEnabled ? '可用' : '被禁用')],
+    ['本地时间', clock, weekMap[now.getDay()] + ' · ' + now.getFullYear() + '-' + p2(now.getMonth()+1) + '-' + p2(now.getDate()), 'envClock'],
+    ['页面状态', visible, (window.top !== window.self ? '嵌套于 iframe' : '独立窗口') + ' · ' + location.protocol.replace(':','').toUpperCase() + (e.dnt && e.dnt !== 'unspecified' ? ' · DNT ' + e.dnt : '')]
+  ];
+  $('#envCards').innerHTML = cards.map(function(c){
+    return '<div class="card tight"><div class="metric"><div class="m-k">' + esc(c[0]) + '</div>' +
+      '<div class="m-v sm"' + (c[3] ? ' id="' + c[3] + '"' : '') + '>' + esc(c[1]) + '</div>' +
+      '<div class="m-n">' + esc(c[2]) + '</div></div></div>';
+  }).join('');
+
+  // 加载性能
+  var t = navTiming();
+  var box = $('#navTimingBox');
+  if(!t){
+    box.innerHTML = '<div class="dim" style="font-size:12.5px">当前环境未提供 Navigation Timing 数据。</div>';
+  } else {
+    box.innerHTML = kvRows([
+      ['页面类型', t.type === 'navigate' ? '首次导航' : (t.type === 'reload' ? '刷新' : (t.type || '—'))],
+      ['TTFB', t.ttfb != null ? nf(t.ttfb,0) + ' ms' : '—'],
+      ['DNS 查询', t.dns != null ? nf(t.dns,0) + ' ms' : '—'],
+      ['TCP 连接', t.tcp != null ? nf(t.tcp,0) + ' ms' : '—'],
+      ['TLS 握手', t.tls != null ? nf(t.tls,0) + ' ms' : '—'],
+      ['内容下载', t.download != null ? nf(t.download,0) + ' ms' : '—'],
+      ['DOM 解析完成', t.domReady ? nf(t.domReady,0) + ' ms' : '—'],
+      ['load 事件', t.load ? nf(t.load,0) + ' ms' : '—'],
+      ['传输体积', t.transfer ? bytes(t.transfer) : '来自缓存 / 不适用']
+    ]);
+  }
+}
+
+/* =========================================================
+   6. 渲染：版本识别
+   ========================================================= */
+function renderUA(){
+  var p = APP.ua;
+  $('#uaCards').innerHTML = [
+    ['浏览器', p.browser.name, '版本 ' + (p.browser.version || '未知')],
+    ['渲染引擎', p.engine.name, p.engine.version ? '版本 ' + p.engine.version : ''],
+    ['操作系统', p.os.name, p.os.version ? '版本 ' + p.os.version : ''],
+    ['设备形态', p.device.type, p.device.model || '未识别机型']
+  ].map(function(c){
+    return '<div class="card tight"><div class="metric"><div class="m-k">' + esc(c[0]) + '</div><div class="m-v">' + esc(c[1]) + '</div><div class="m-n">' + esc(c[2]) + '</div></div></div>';
+  }).join('');
+
+  var rows = [
+    ['浏览器名称', p.browser.name],
+    ['浏览器版本', p.browser.version],
+    ['渲染引擎', p.engine.name],
+    ['引擎版本', p.engine.version],
+    ['操作系统', p.os.name],
+    ['系统版本', p.os.version],
+    ['设备类型', p.device.type],
+    ['设备型号', p.device.model],
+    ['平台字段', navigator.platform || '—'],
+    ['厂商字段', navigator.vendor || '—'],
+    ['标记', p.flags.length ? p.flags.join('；') : '无异常标记']
+  ];
+  $('#uaParsed').innerHTML = kvRows(rows);
+  $('#uaRaw').textContent = p.raw;
+  $('#uaLen').textContent = p.raw.length + ' 字符';
+}
+function renderClientHints(ch){
+  var status = $('#chStatus'), box = $('#chBox');
+  if(!ch){
+    status.textContent = '不支持';
+    box.innerHTML = kvRows([
+      ['支持情况', '当前浏览器不提供 navigator.userAgentData'],
+      ['说明', 'Firefox 与 Safari 未实现 UA-CH，需依赖 User-Agent 字符串解析']
+    ]);
+    return;
+  }
+  status.textContent = '已获取';
+  var brands = (ch.brands || []).map(function(b){ return b.brand + ' ' + b.version; }).join('；');
+  var full = (ch.fullVersionList || []).map(function(b){ return b.brand + ' ' + b.version; }).join('；');
+  $('#chBox').innerHTML = kvRows([
+    ['品牌列表', brands],
+    ['完整版本列表', full],
+    ['移动端标记', ch.mobile ? 'true（移动设备）' : 'false'],
+    ['平台', ch.platform],
+    ['平台版本', ch.platformVersion],
+    ['CPU 架构', ch.architecture ? (ch.architecture + (ch.bitness ? ' / ' + ch.bitness + ' bit' : '')) : '—'],
+    ['设备型号', ch.model || '（空，桌面设备或未暴露）'],
+    ['完整 UA 版本', ch.uaFullVersion],
+    ['WOW64', ch.wow64 == null ? '—' : String(ch.wow64)]
+  ]);
+}
+var NAV_PROPS = [
+  'userAgent','appName','appVersion','appCodeName','product','productSub','vendor','vendorSub',
+  'platform','language','languages','cookieEnabled','onLine','hardwareConcurrency','deviceMemory',
+  'maxTouchPoints','pdfViewerEnabled','webdriver','doNotTrack','userAgentData','connection',
+  'geolocation','mediaDevices','permissions','storage','serviceWorker','credentials','clipboard','gpu','bluetooth'
+];
+function renderNavProps(){
+  var rows = NAV_PROPS.map(function(k){
+    var v;
+    try{
+      if(k === 'userAgentData') v = navigator.userAgentData ? '[object NavigatorUAData]' : undefined;
+      else if(k === 'connection') v = (navigator.connection && navigator.connection.effectiveType) || undefined;
+      else if(k === 'permissions' || k === 'storage' || k === 'geolocation' || k === 'mediaDevices' ||
+              k === 'serviceWorker' || k === 'credentials' || k === 'clipboard' || k === 'gpu' || k === 'bluetooth'){
+        v = (k in navigator) ? '存在（' + k + '）' : undefined;
+      }
+      else v = navigator[k];
+    }catch(err){ v = '读取异常'; }
+    if(typeof v === 'boolean') v = v ? 'true' : 'false';
+    if(v === undefined) v = '—';
+    if(typeof v === 'object') v = JSON.stringify(v);
+    return '<tr><td class="dim">' + esc(k) + '</td><td>' + esc(String(v)) + '</td></tr>';
+  }).join('');
+  $('#navProps').innerHTML = rows;
+}
+
+/* =========================================================
+   7. 特性检测
+   ========================================================= */
+function safe(fn){ try{ return !!fn(); }catch(e){ return false; } }
+function cssSupports(a, b){
+  try{
+    if(!window.CSS || typeof CSS.supports !== 'function') return false;
+    return b === undefined ? !!CSS.supports(a) : !!CSS.supports(a, b);
+  }catch(e){ return false; }
+}
+var FEATURES = [
+  { g:'图形与渲染', items:[
+    ['Canvas 2D', function(){ return !!document.createElement('canvas').getContext('2d'); }],
+    ['WebGL 1.0', function(){ return !!window.WebGLRenderingContext; }],
+    ['WebGL 2.0', function(){ return !!window.WebGL2RenderingContext; }],
+    ['WebGPU', function(){ return 'gpu' in navigator; }],
+    ['OffscreenCanvas', function(){ return typeof OffscreenCanvas !== 'undefined'; }],
+    ['WebCodecs', function(){ return typeof VideoDecoder !== 'undefined' && typeof AudioDecoder !== 'undefined'; }],
+    ['WebAssembly', function(){ return typeof WebAssembly === 'object'; }],
+    ['SVG 滤镜', function(){ return typeof SVGElement !== 'undefined'; }],
+    ['ImageDecoder', function(){ return typeof ImageDecoder !== 'undefined'; }],
+    ['Web Animations', function(){ return typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function'; }]
+  ]},
+  { g:'媒体能力', items:[
+    ['getUserMedia', function(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }],
+    ['getDisplayMedia', function(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); }],
+    ['MediaRecorder', function(){ return typeof MediaRecorder !== 'undefined'; }],
+    ['MediaSource', function(){ return typeof MediaSource !== 'undefined'; }],
+    ['Web Audio', function(){ return typeof AudioContext !== 'undefined' || typeof webkitAudioContext !== 'undefined'; }],
+    ['AudioWorklet', function(){ return typeof AudioWorkletNode !== 'undefined'; }],
+    ['画中画', function(){ return 'pictureInPictureEnabled' in document; }],
+    ['Media Session', function(){ return 'mediaSession' in navigator; }],
+    ['语音合成', function(){ return 'speechSynthesis' in window; }],
+    ['语音识别', function(){ return typeof SpeechRecognition !== 'undefined' || typeof webkitSpeechRecognition !== 'undefined'; }]
+  ]},
+  { g:'网络', items:[
+    ['fetch', function(){ return typeof fetch === 'function'; }],
+    ['WebSocket', function(){ return typeof WebSocket !== 'undefined'; }],
+    ['EventSource (SSE)', function(){ return typeof EventSource !== 'undefined'; }],
+    ['WebRTC', function(){ return typeof RTCPeerConnection !== 'undefined'; }],
+    ['WebTransport', function(){ return typeof WebTransport !== 'undefined'; }],
+    ['Service Worker', function(){ return 'serviceWorker' in navigator; }],
+    ['sendBeacon', function(){ return !!(navigator.sendBeacon); }],
+    ['Network Information', function(){ return 'connection' in navigator; }],
+    ['Background Fetch', function(){ return 'backgroundFetch' in navigator; }],
+    ['WebSocket 流', function(){ return typeof WebSocketStream !== 'undefined'; }]
+  ]},
+  { g:'存储', items:[
+    ['localStorage', function(){ return safe(function(){ return !!window.localStorage; }); }],
+    ['sessionStorage', function(){ return safe(function(){ return !!window.sessionStorage; }); }],
+    ['IndexedDB', function(){ return 'indexedDB' in window; }],
+    ['Cache API', function(){ return typeof caches !== 'undefined'; }],
+    ['StorageManager', function(){ return !!(navigator.storage && navigator.storage.estimate); }],
+    ['OPFS 私有文件系统', function(){ return !!(navigator.storage && navigator.storage.getDirectory); }],
+    ['文件系统访问', function(){ return 'showOpenFilePicker' in window || 'showSaveFilePicker' in window; }],
+    ['持久化存储', function(){ return !!(navigator.storage && navigator.storage.persist); }]
+  ]},
+  { g:'硬件与设备', items:[
+    ['Bluetooth', function(){ return 'bluetooth' in navigator; }],
+    ['USB', function(){ return 'usb' in navigator; }],
+    ['Serial', function(){ return 'serial' in navigator; }],
+    ['HID', function(){ return 'hid' in navigator; }],
+    ['NFC', function(){ return typeof NDEFReader !== 'undefined'; }],
+    ['蓝牙 / NFC', function(){ return 'bluetooth' in navigator || typeof NDEFReader !== 'undefined'; }],
+    ['地理位置', function(){ return 'geolocation' in navigator; }],
+    ['振动', function(){ return 'vibrate' in navigator; }],
+    ['设备方向', function(){ return 'DeviceOrientationEvent' in window; }],
+    ['游戏手柄', function(){ return 'getGamepads' in navigator; }],
+    ['电池状态', function(){ return 'getBattery' in navigator; }],
+    ['屏幕常亮 WakeLock', function(){ return 'wakeLock' in navigator; }],
+    ['屏幕方向锁定', function(){ return !!(screen.orientation && screen.orientation.lock); }],
+    ['联系人选择器', function(){ return 'contacts' in navigator; }]
+  ]},
+  { g:'交互与界面', items:[
+    ['Pointer Events', function(){ return 'PointerEvent' in window; }],
+    ['Touch Events', function(){ return 'ontouchstart' in window; }],
+    ['Clipboard API', function(){ return !!(navigator.clipboard && navigator.clipboard.writeText); }],
+    ['Web Share', function(){ return 'share' in navigator; }],
+    ['拖拽 Drag & Drop', function(){ return 'draggable' in document.createElement('div'); }],
+    ['全屏 API', function(){ return !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen); }],
+    ['ResizeObserver', function(){ return typeof ResizeObserver !== 'undefined'; }],
+    ['IntersectionObserver', function(){ return typeof IntersectionObserver !== 'undefined'; }],
+    ['MutationObserver', function(){ return typeof MutationObserver !== 'undefined'; }],
+    ['Popover API', function(){ return 'showPopover' in HTMLElement.prototype; }],
+    ['<dialog> 元素', function(){ return typeof HTMLDialogElement !== 'undefined' && 'showModal' in HTMLDialogElement.prototype; }],
+    ['视图过渡 View Transition', function(){ return 'startViewTransition' in document; }]
+  ]},
+  { g:'语言与运行时', items:[
+    ['Intl 国际化', function(){ return typeof Intl !== 'undefined'; }],
+    ['Intl.Segmenter', function(){ return typeof Intl.Segmenter !== 'undefined'; }],
+    ['BigInt', function(){ return typeof BigInt === 'function'; }],
+    ['WeakRef / FinalizationRegistry', function(){ return typeof WeakRef !== 'undefined' && typeof FinalizationRegistry !== 'undefined'; }],
+    ['Proxy / Reflect', function(){ return typeof Proxy !== 'undefined' && typeof Reflect !== 'undefined'; }],
+    ['异步迭代', function(){ return typeof Symbol.asyncIterator !== 'undefined'; }],
+    ['SharedArrayBuffer', function(){ return typeof SharedArrayBuffer !== 'undefined'; }],
+    ['Atomics', function(){ return typeof Atomics !== 'undefined'; }],
+    ['structuredClone', function(){ return typeof structuredClone === 'function'; }],
+    ['BroadcastChannel', function(){ return typeof BroadcastChannel !== 'undefined'; }],
+    ['Web Worker', function(){ return typeof Worker !== 'undefined'; }],
+    ['SubtleCrypto', function(){ return !!(crypto && crypto.subtle); }]
+  ]},
+  { g:'CSS 能力', items:[
+    ['CSS Grid', function(){ return cssSupports('display','grid'); }],
+    ['Grid Subgrid', function(){ return cssSupports('grid-template-columns','subgrid'); }],
+    ['Flex Gap', function(){ return cssSupports('gap','1px'); }],
+    ['容器查询 @container', function(){ return cssSupports('container-type','inline-size'); }],
+    [':has() 选择器', function(){ return cssSupports('selector(:has(a))'); }],
+    [':is() / :where()', function(){ return cssSupports('selector(:is(a))'); }],
+    ['aspect-ratio', function(){ return cssSupports('aspect-ratio','1 / 1'); }],
+    ['backdrop-filter', function(){ return cssSupports('backdrop-filter','blur(2px)') || cssSupports('-webkit-backdrop-filter','blur(2px)'); }],
+    ['color-mix()', function(){ return cssSupports('color','color-mix(in srgb, red, blue)'); }],
+    ['CSS 嵌套', function(){ return cssSupports('selector(& a)'); }],
+    ['滚动驱动动画', function(){ return cssSupports('animation-timeline','scroll()'); }],
+    ['dvh / svh 单位', function(){ return cssSupports('height','100dvh'); }],
+    ['text-wrap: balance', function(){ return cssSupports('text-wrap','balance'); }],
+    ['accent-color', function(){ return cssSupports('accent-color','red'); }],
+    ['mask-image', function(){ return cssSupports('mask-image','linear-gradient(#000,#000)') || cssSupports('-webkit-mask-image','linear-gradient(#000,#000)'); }]
+  ]}
+];
+function renderFeatures(){
+  var total = 0, ok = 0, missing = [];
+  var html = FEATURES.map(function(group){
+    var t = 0, o = 0;
+    var chips = group.items.map(function(it){
+      var yes = safe(it[1]);
+      total++; t++;
+      if(yes){ ok++; o++; } else missing.push(it[0]);
+      return '<span class="chip ' + (yes ? 'ok' : 'no') + '"><span class="dot"></span>' + esc(it[0]) + '</span>';
+    }).join('');
+    return '<div class="card"><div class="card-h"><div class="card-t">' + esc(group.g) + '</div>' +
+      '<div class="card-sub">' + o + ' / ' + t + '</div></div><div class="chips">' + chips + '</div></div>';
+  }).join('');
+  $('#featGroups').innerHTML = html;
+  var pct = total ? Math.round(ok / total * 100) : 0;
+  $('#featCount').textContent = ok + ' / ' + total;
+  $('#featPct').textContent = pct + '%';
+  $('#featGap').textContent = missing.length ? missing.slice(0, 3).join('、') + (missing.length > 3 ? ' 等 ' + missing.length + ' 项' : '') : '全部支持';
+  APP.features = { total: total, ok: ok, pct: pct, missing: missing };
+  setTimeout(function(){ updateModScore(); }, 30);
+}
+function updateModScore(){
+  var f = APP.features;
+  if(!f || !f.total) return;
+  var pct = f.pct;
+  $('#modScore').innerHTML = pct + '<span style="font-size:13px;color:var(--dim2)">%</span>';
+  $('#modSub').textContent = f.ok + ' / ' + f.total + ' 项';
+  var bar = $('#modBar'), i = bar.querySelector('i');
+  i.style.width = pct + '%';
+  bar.className = 'bar' + (pct >= 75 ? '' : (pct >= 50 ? ' warn' : ' bad'));
+  $('#modNote').textContent = pct >= 85 ? '现代浏览器，新 API 覆盖充分'
+    : pct >= 70 ? '较新浏览器，少数前沿 API 缺失'
+    : pct >= 50 ? '主流可用，但存在明显能力缺口'
+    : '内核较旧，建议升级以使用现代 Web 能力';
+  var gaps = f.missing.slice(0, 8);
+  $('#modGaps').innerHTML = gaps.length
+    ? gaps.map(function(m){ return '<span class="chip no"><span class="dot"></span>' + esc(m) + '</span>'; }).join('') +
+      (f.missing.length > gaps.length ? '<span class="chip">+' + (f.missing.length - gaps.length) + '</span>' : '')
+    : '<span class="chip ok"><span class="dot"></span>全部支持</span>';
+}
+
+/* =========================================================
+   8. 压测
+   ========================================================= */
+var CANCEL = false;
+var RUNNING = false;
+var SCORE_MAX = { dom: 0, fps: 0, css: 0, bench: 0, mem: 0 };
+
+function setStressStatus(t){ $('#stressStatus').textContent = t; }
+function setProgress(p){
+  var bar = $('#stressBar');
+  bar.querySelector('i').style.width = clamp(p,0,100) + '%';
+}
+
+/* --- 8.1 DOM --- */
+function runDOMTest(){
+  var host = $('#domStage');
+  host.innerHTML = '';
+  var total = 3000, chunk = 500, busy = 0, added = 0;
+  setStressRunning('dom', true);
+  return (function step(){
+    if(CANCEL || added >= total){
+      return finish();
+    }
+    var t0 = performance.now();
+    var frag = document.createDocumentFragment();
+    for(var j=0;j<chunk && added<total;j++,added++){
+      var d = document.createElement('div');
+      d.className = 'stage-item';
+      d.textContent = 'n' + added;
+      frag.appendChild(d);
+    }
+    host.appendChild(frag);
+    busy += performance.now() - t0;
+    return nextFrame().then(step);
+  })();
+
+  function finish(){
+    var t1 = performance.now();
+    var h = 0;
+    for(var i=0;i<4;i++){
+      host.style.paddingTop = (i + 1) + 'px';  // 主动弄脏布局，才能测到真实重排成本
+      h = host.offsetHeight;
+    }
+    var layoutMs = (performance.now() - t1) / 4;
+    host.style.paddingTop = '';
+    host.innerHTML = '';
+    var nodesPerSec = added / (busy / 1000);
+    var r = { nodes: added, insertMs: busy, nodesPerSec: nodesPerSec, layoutMs: layoutMs };
+    APP.stress.dom = r;
+    $('#domResult').innerHTML = kvRows([
+      ['插入节点数', String(r.nodes)],
+      ['构建耗时', nf(r.insertMs,1) + ' ms'],
+      ['插入吞吐', big(r.nodesPerSec) + ' 节点/秒'],
+      ['强制布局', nf(r.layoutMs,2) + ' ms']
+    ]);
+    $('#domState').textContent = '完成 · ' + big(r.nodesPerSec) + '/s';
+    setStressRunning('dom', false);
+    computeScores();
+    return r;
+  }
+}
+/* --- 8.2 Canvas FPS --- */
+function runFPSTest(duration){
+  duration = duration || 3000;
+  var cv = $('#fpsCanvas');
+  var ctx = cv.getContext('2d');
+  if(!ctx) return Promise.resolve(null);
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = cv.clientWidth || 640, h = cv.clientHeight || 220;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var n = 400, ps = [];
+  for(var i=0;i<n;i++){ ps.push({ x: Math.random()*w, y: Math.random()*h, vx:(Math.random()-.5)*1.8, vy:(Math.random()-.5)*1.8, r: 1 + Math.random()*2.2 }); }
+  ctx.fillStyle = 'rgba(56,189,248,.85)';
+  var deltas = [], last = performance.now(), start = last;
+  setStressRunning('fps', true);
+  return new Promise(function(resolve){
+    function loop(now){
+      var dt = now - last; last = now;
+      if(dt > 0) deltas.push(dt);
+      ctx.clearRect(0,0,w,h);
+      for(var i=0;i<n;i++){
+        var p = ps[i];
+        p.x += p.vx; p.y += p.vy;
+        if(p.x < 0){ p.x = 0; p.vx = -p.vx; } else if(p.x > w){ p.x = w; p.vx = -p.vx; }
+        if(p.y < 0){ p.y = 0; p.vy = -p.vy; } else if(p.y > h){ p.y = h; p.vy = -p.vy; }
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
+      }
+      if(now - start < duration && !CANCEL){ requestAnimationFrame(loop); }
+      else { done(now); }
+    }
+    function done(now){
+      var d = deltas.slice(3);
+      if(!d.length){ setStressRunning('fps', false); resolve(null); return; }
+      var sum = 0, max = 0;
+      d.forEach(function(v){ sum += v; if(v > max) max = v; });
+      var avgDt = sum / d.length;
+      var avg = 1000 / avgDt;
+      var minFps = 1000 / max;
+      var sorted = d.slice().sort(function(a,b){ return a-b; });
+      var p95 = sorted[Math.floor(sorted.length * 0.95)] || max;
+      var dropped = d.filter(function(v){ return v > 21.7; }).length;
+      var r = { avg: avg, min: minFps, p95: p95, droppedPct: dropped / d.length * 100, frames: d.length, duration: (now - start)/1000 };
+      APP.stress.fps = r;
+      $('#fpsResult').innerHTML = kvRows([
+        ['平均帧率', nf(r.avg,1) + ' fps'],
+        ['最低帧率', nf(r.min,1) + ' fps'],
+        ['P95 帧耗时', nf(r.p95,1) + ' ms'],
+        ['掉帧比例', nf(r.droppedPct,1) + ' %'],
+        ['采样帧数', String(r.frames)]
+      ]);
+      $('#fpsState').textContent = '完成 · ' + nf(r.avg,0) + ' fps';
+      setStressRunning('fps', false);
+      computeScores();
+      resolve(r);
+    }
+    requestAnimationFrame(loop);
+  });
+}
+/* --- 8.3 CSS 合成 --- */
+function buildDots(){
+  var field = $('#cssField');
+  if(field.childElementCount) return;
+  var colors = ['linear-gradient(135deg,#38bdf8,#a78bfa)','linear-gradient(135deg,#34d399,#22d3ee)','linear-gradient(135deg,#fbbf24,#f472b6)'];
+  for(var i=0;i<120;i++){
+    var d = document.createElement('div');
+    d.className = 'stress-dot';
+    d.style.left = (Math.random()*94) + '%';
+    d.style.top = (Math.random()*88) + '%';
+    d.style.background = colors[i % colors.length];
+    d.style.animationDuration = (1.6 + Math.random()*1.8) + 's';
+    d.style.animationDelay = (-Math.random()*2) + 's';
+    field.appendChild(d);
+  }
+}
+function runCSSTest(duration){
+  duration = duration || 2500;
+  buildDots();
+  var deltas = [], last = performance.now(), start = last;
+  setStressRunning('css', true);
+  return new Promise(function(resolve){
+    function loop(now){
+      var dt = now - last; last = now;
+      if(dt > 0) deltas.push(dt);
+      if(now - start < duration && !CANCEL){ requestAnimationFrame(loop); }
+      else {
+        var d = deltas.slice(3);
+        if(!d.length){ setStressRunning('css', false); resolve(null); return; }
+        var sum = 0, max = 0;
+        d.forEach(function(v){ sum += v; if(v > max) max = v; });
+        var avg = 1000 / (sum / d.length);
+        var r = { avg: avg, min: 1000/max, frames: d.length };
+        APP.stress.css = r;
+        $('#cssResult').innerHTML = kvRows([
+          ['平均帧率', nf(r.avg,1) + ' fps'],
+          ['最低帧率', nf(r.min,1) + ' fps'],
+          ['合成层数量', '120'],
+          ['采样帧数', String(r.frames)]
+        ]);
+        $('#cssState').textContent = '完成 · ' + nf(r.avg,0) + ' fps';
+        setStressRunning('css', false);
+        computeScores();
+        resolve(r);
+      }
+    }
+    requestAnimationFrame(loop);
+  });
+}
+/* --- 8.4 计算基准 --- */
+function runBench(){
+  setStressRunning('bench', true);
+  var acc = 0, t, i, s;
+  // 浮点循环
+  t = performance.now();
+  for(i=0;i<2000000;i++){ acc += Math.sqrt(i & 1023) * 0.5; }
+  var mathMs = performance.now() - t;
+  // 字符串拼接
+  t = performance.now(); s = '';
+  for(i=0;i<40000;i++){ s += 'chunk' + (i & 7); }
+  var strMs = performance.now() - t;
+  // JSON
+  var obj = { list: [], nums: [] };
+  for(i=0;i<1500;i++){ obj.list.push({ id:i, name:'item-' + i, val: i * 1.37, tags:['a','b'] }); obj.nums.push(i); }
+  t = performance.now();
+  for(i=0;i<20;i++){ var js = JSON.stringify(obj); JSON.parse(js); }
+  var jsonMs = performance.now() - t;
+  // TypedArray 排序
+  var arr = new Float64Array(200000);
+  for(i=0;i<arr.length;i++){ arr[i] = Math.random() * 1e6; }
+  t = performance.now(); arr.sort(); var sortMs = performance.now() - t;
+  var r = {
+    mathMs: mathMs, mathOps: 2000000 / (mathMs/1000),
+    strMs: strMs, strOps: 40000 / (strMs/1000),
+    jsonMs: jsonMs, jsonRounds: 20 / (jsonMs/1000),
+    sortMs: sortMs, sortOps: 200000 / (sortMs/1000)
+  };
+  APP.stress.bench = r;
+  $('#benchResult').innerHTML = kvRows([
+    ['浮点循环 200 万次', nf(r.mathMs,1) + ' ms · ' + big(r.mathOps) + ' ops/s'],
+    ['字符串拼接 4 万次', nf(r.strMs,1) + ' ms · ' + big(r.strOps) + ' ops/s'],
+    ['JSON 往返 20 次', nf(r.jsonMs,1) + ' ms · ' + nf(r.jsonRounds,1) + ' 轮/s'],
+    ['Float64 排序 20 万', nf(r.sortMs,1) + ' ms · ' + big(r.sortOps) + ' ops/s']
+  ]);
+  $('#benchState').textContent = '完成';
+  setStressRunning('bench', false);
+  computeScores();
+  return Promise.resolve(r);
+}
+/* --- 8.5 内存 --- */
+function runMemTest(){
+  setStressRunning('mem', true);
+  var chunkMB = 4, count = 8, bufs = [], wrote = 0, busy = 0;
+  return (function step(i){
+    if(CANCEL || i >= count){
+      var mb = wrote;
+      bufs.length = 0;
+      var heap = (performance.memory && performance.memory.usedJSHeapSize) || null;
+      var r = { mb: mb, ms: busy, mbps: mb / (busy/1000), heap: heap };
+      APP.stress.mem = r;
+      $('#memResult').innerHTML = kvRows([
+        ['分配缓冲', mb + ' MB'],
+        ['分配 + 写入耗时', nf(busy,2) + ' ms'],
+        ['内存带宽', nf(r.mbps,0) + ' MB/s'],
+        ['JS 堆占用', heap ? bytes(heap) : '不提供 performance.memory']
+      ]);
+      $('#memState').textContent = '完成 · ' + nf(r.mbps,0) + ' MB/s';
+      setStressRunning('mem', false);
+      computeScores();
+      return Promise.resolve(r);
+    }
+    var t0 = performance.now();
+    var b = new Uint8Array(chunkMB * 1024 * 1024);
+    b.fill((i * 37) & 255);
+    busy += performance.now() - t0;
+    bufs.push(b); wrote += chunkMB;
+    return nextFrame().then(function(){ return step(i+1); });
+  })(0);
+}
+function setStressRunning(key, on){
+  var btn = document.querySelector('[data-test="' + key + '"]');
+  if(btn) btn.disabled = !!on;
+}
+
+/* --- 8.6 评分 --- */
+function mapScore(v, min, max){
+  if(typeof v !== 'number' || !isFinite(v)) return 0;
+  return Math.round(clamp((v - min) / (max - min) * 100, 0, 100));
+}
+function computeScores(){
+  var s = APP.stress, sc = {};
+  if(s.dom) sc.dom = mapScore(s.dom.nodesPerSec, 8000, 120000);
+  if(s.fps) sc.fps = mapScore(s.fps.avg, 30, 60);
+  if(s.css) sc.css = mapScore(s.css.avg, 30, 60);
+  if(s.bench) sc.bench = mapScore(s.bench.mathOps, 5e6, 6e7);
+  if(s.mem) sc.mem = mapScore(s.mem.mbps, 150, 3000);
+  APP.scores = sc;
+  renderScores();
+}
+function renderScores(){
+  var sc = APP.scores;
+  var defs = [
+    ['dom','DOM 构建','节点/秒'],
+    ['fps','Canvas 帧率','fps'],
+    ['css','合成能力','fps'],
+    ['bench','JS 运算','ops/s'],
+    ['mem','内存带宽','MB/s']
+  ];
+  var totalW = 0, totalS = 0, weights = { dom:0.2, fps:0.25, css:0.1, bench:0.3, mem:0.15 };
+  Object.keys(sc).forEach(function(k){ if(weights[k]){ totalW += weights[k]; totalS += sc[k] * weights[k]; } });
+  var total = totalW ? Math.round(totalS / totalW) : 0;
+  APP.total = total;
+
+  var cards = defs.map(function(d){
+    var v = sc[d[0]];
+    var valText = v == null ? '—' : v;
+    var cls = v == null ? '' : (v >= 75 ? '' : (v >= 50 ? ' warn' : ' bad'));
+    return '<div class="card tight"><div class="metric"><div class="m-k">' + esc(d[1]) + '</div>' +
+      '<div class="m-v">' + valText + '<span style="font-size:11px;color:var(--dim2)"> /100</span></div>' +
+      '<div class="m-n">' + esc(d[2]) + '</div></div>' +
+      '<div class="bar' + cls + '"><i style="width:' + (v||0) + '%"></i></div></div>';
+  });
+  cards.push('<div class="card tight" style="border-color:rgba(56,189,248,.4)"><div class="metric"><div class="m-k">综合性能</div>' +
+    '<div class="m-v" style="color:#7dd3fc">' + (totalW ? total : '—') + '<span style="font-size:11px;color:var(--dim2)"> /100</span></div>' +
+    '<div class="m-n">' + (totalW ? grade(total) + ' · 已完成 ' + Object.keys(sc).length + ' / 5 项' : '尚未完成测试') + '</div></div>' +
+    '<div class="bar"><i style="width:' + total + '%"></i></div></div>');
+  $('#stressScoreCards').innerHTML = cards.join('');
+
+  var rows = [];
+  if(APP.stress.dom) rows.push(['DOM 吞吐', big(APP.stress.dom.nodesPerSec) + ' 节点/秒', sc.dom]);
+  if(APP.stress.fps) rows.push(['Canvas 平均帧率', nf(APP.stress.fps.avg,1) + ' fps', sc.fps]);
+  if(APP.stress.css) rows.push(['合成平均帧率', nf(APP.stress.css.avg,1) + ' fps', sc.css]);
+  if(APP.stress.bench) rows.push(['浮点吞吐', big(APP.stress.bench.mathOps) + ' ops/s', sc.bench]);
+  if(APP.stress.mem) rows.push(['内存带宽', nf(APP.stress.mem.mbps,0) + ' MB/s', sc.mem]);
+  $('#stressSummary').innerHTML = rows.length
+    ? kvRows(rows.map(function(r){ return [r[0], r[1] + ' · ' + r[2] + ' 分']; }))
+    : '<div class="dim" style="font-size:12.5px">运行任意一项测试后这里会汇总关键指标。</div>';
+}
+function grade(v){
+  return v >= 85 ? '优秀' : v >= 70 ? '良好' : v >= 55 ? '一般' : v >= 40 ? '偏弱' : '较弱';
+}
+
+/* --- 8.7 全部运行 --- */
+async function runAll(){
+  if(RUNNING) return;
+  RUNNING = true; CANCEL = false;
+  $('#btnRunAll').disabled = true;
+  $('#btnStop').disabled = false;
+  var steps = [
+    ['DOM 构建与布局', runDOMTest, 22],
+    ['Canvas 帧率', function(){ return runFPSTest(3000); }, 42],
+    ['合成动画', function(){ return runCSSTest(2500); }, 62],
+    ['计算基准', runBench, 84],
+    ['内存分配', runMemTest, 100]
+  ];
+  for(var i=0;i<steps.length;i++){
+    if(CANCEL) break;
+    setStressStatus('正在测试：' + steps[i][0]);
+    try{ await steps[i][1](); }catch(e){ console.warn(e); }
+    setProgress(steps[i][2] * 0.9);
+    await nextFrame();
+  }
+  setProgress(CANCEL ? 0 : 100);
+  setStressStatus(CANCEL ? '已停止' : '全部完成');
+  RUNNING = false;
+  $('#btnRunAll').disabled = false;
+  $('#btnStop').disabled = true;
+  toast(CANCEL ? '测试已停止' : '压测完成，综合得分 ' + (APP.total || '—'), CANCEL ? 'err' : 'ok');
+}
+
+/* =========================================================
+   9. 网络与存储
+   ========================================================= */
+function renderNetInfo(){
+  var e = APP.env, conn = APP.conn;
+  $('#netInfo').innerHTML = kvRows([
+    ['在线状态', e.online ? '在线（navigator.onLine = true）' : '离线'],
+    ['有效连接类型', conn ? (conn.effectiveType || '—') : '接口不支持'],
+    ['估计带宽', conn && conn.downlink != null ? conn.downlink + ' Mb/s' : '接口不支持'],
+    ['估计 RTT', conn && conn.rtt != null ? conn.rtt + ' ms' : '接口不支持'],
+    ['省流量模式', conn && conn.saveData != null ? (conn.saveData ? '开启' : '关闭') : '—'],
+    ['页面协议', location.protocol],
+    ['安全上下文', e.secure ? '是' : '否（部分 API 受限）'],
+    ['是否被嵌入 iframe', (window.top !== window.self) ? '是' : '否']
+  ]);
+}
+function pingTest(){
+  var url = location.href.split('#')[0];
+  var sep = url.indexOf('?') > -1 ? '&' : '?';
+  var times = [], state = $('#pingState');
+  state.textContent = '测试中…';
+  $('#btnPing').disabled = true;
+  var chain = Promise.resolve();
+  for(var i=0;i<4;i++){
+    (function(k){
+      chain = chain.then(function(){
+        var t0 = performance.now();
+        return fetch(url + sep + '_bt_ping=' + Date.now() + '_' + k, { cache:'no-store' })
+          .then(function(r){ return r.arrayBuffer(); })
+          .then(function(){ times.push(performance.now() - t0); })
+          .catch(function(err){ throw err; });
+      });
+    })(i);
+  }
+  return chain.then(function(){
+    times.sort(function(a,b){ return a-b; });
+    var med = times[Math.floor(times.length/2)];
+    APP.net.rtt = med;
+    $('#pingResult').innerHTML = kvRows([
+      ['采样次数', times.length + ' 次'],
+      ['中位 RTT', nf(med,1) + ' ms'],
+      ['最快 / 最慢', nf(times[0],1) + ' / ' + nf(times[times.length-1],1) + ' ms'],
+      ['原始样本', times.map(function(v){ return nf(v,0); }).join(', ') + ' ms']
+    ]);
+    state.textContent = '完成 · ' + nf(med,0) + ' ms';
+    $('#btnPing').disabled = false;
+    toast('往返时延中位数 ' + nf(med,0) + ' ms', 'ok');
+  }).catch(function(err){
+    state.textContent = '被阻止';
+    $('#pingResult').innerHTML = kvRows([
+      ['结果', '同源请求失败'],
+      ['原因', (err && err.message) || '网络或安全策略拦截'],
+      ['提示', '以本地文件打开或页面被 CSP 限制时无法测量']
+    ]);
+    $('#btnPing').disabled = false;
+  });
+}
+function renderStorage(){
+  var box = $('#storageInfo');
+  if(!(navigator.storage && navigator.storage.estimate)){
+    box.innerHTML = kvRows([['StorageManager', '当前浏览器不支持'], ['可用 API', '仅 localStorage / IndexedDB']]);
+    return;
+  }
+  navigator.storage.estimate().then(function(est){
+    var usage = est.usage || 0, quota = est.quota || 0;
+    var pct = quota ? (usage / quota * 100) : 0;
+    var rows = [
+      ['已用空间', bytes(usage)],
+      ['配额上限', bytes(quota)],
+      ['使用比例', nf(pct,3) + ' %'],
+      ['明细', est.usageDetails ? Object.keys(est.usageDetails).map(function(k){ return k + ': ' + bytes(est.usageDetails[k]); }).join('；') : '不提供']
+    ];
+    box.innerHTML = kvRows(rows);
+    if(navigator.storage.persisted){
+      navigator.storage.persisted().then(function(p){
+        box.innerHTML += '<div class="rowline"><span class="l">持久化存储</span><span class="r">' + (p ? '已授予' : '未授予') + '</span></div>';
+      });
+    }
+  }).catch(function(){
+    box.innerHTML = kvRows([['配额查询', '查询失败（可能处于隐私模式）']]);
+  });
+}
+function probeCookie(){
+  var rows = [];
+  rows.push(['cookieEnabled', String(navigator.cookieEnabled)]);
+  var key = '_bt_probe';
+  var okCookie = false;
+  try{
+    document.cookie = key + '=1;path=/;SameSite=Lax';
+    okCookie = document.cookie.indexOf(key + '=1') > -1;
+    document.cookie = key + '=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  }catch(e){ okCookie = false; }
+  rows.push(['Cookie 写入', okCookie ? '成功' : '失败（可能被拦截）']);
+  var lsOk = false;
+  try{ localStorage.setItem('_bt_probe','1'); lsOk = localStorage.getItem('_bt_probe') === '1'; localStorage.removeItem('_bt_probe'); }catch(e){ lsOk = false; }
+  rows.push(['localStorage', lsOk ? '可读写' : '不可用']);
+  var ssOk = false;
+  try{ sessionStorage.setItem('_bt_probe','1'); ssOk = sessionStorage.getItem('_bt_probe') === '1'; sessionStorage.removeItem('_bt_probe'); }catch(e){ ssOk = false; }
+  rows.push(['sessionStorage', ssOk ? '可读写' : '不可用']);
+  var idbOk = false;
+  try{ idbOk = !!window.indexedDB; }catch(e){ idbOk = false; }
+  rows.push(['IndexedDB', idbOk ? '存在' : '不可用']);
+  rows.push(['粗略判断', (okCookie || lsOk) ? '常规模式，持久化可用' : '可能处于无痕 / 严格限制模式']);
+  rows.push(['已存 Cookie 数', String((document.cookie || '').split(';').filter(function(s){ return s.trim(); }).length)]);
+  $('#cookieInfo').innerHTML = kvRows(rows);
+}
+function refreshResources(){
+  var rows = [];
+  try{
+    var list = (performance.getEntriesByType ? performance.getEntriesByType('resource') : []).slice(-24).reverse();
+    var html = list.map(function(e){
+      var name = e.name.replace(location.origin, '').split('?')[0].split('#')[0];
+      if(name.length > 58) name = name.slice(0, 29) + '…' + name.slice(-26);
+      return '<tr><td title="' + esc(e.name) + '">' + esc(name) + '</td><td class="dim">' + esc(e.initiatorType || '—') + '</td><td>' +
+        nf(e.duration,0) + ' ms</td><td class="dim">' + (e.transferSize ? bytes(e.transferSize) : '缓存') + '</td></tr>';
+    }).join('');
+    $('#resRows').innerHTML = html || '<tr><td colspan="4" class="dim">本次页面未加载外部资源</td></tr>';
+  }catch(err){
+    $('#resRows').innerHTML = '<tr><td colspan="4" class="dim">资源计时不可用</td></tr>';
+  }
+}
+
+/* =========================================================
+   10. 小工具
+   ========================================================= */
+function b64encode(str){
+  var b = new TextEncoder().encode(str), bin = '';
+  for(var i=0;i<b.length;i++){ bin += String.fromCharCode(b[i]); }
+  return btoa(bin);
+}
+function b64decode(str){
+  var bin = atob(String(str).replace(/\s+/g,''));
+  var b = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++){ b[i] = bin.charCodeAt(i); }
+  return new TextDecoder().decode(b);
+}
+function fallbackUUID(){
+  var b = new Uint8Array(16);
+  (crypto.getRandomValues ? crypto : { getRandomValues:function(a){ for(var i=0;i<a.length;i++) a[i] = Math.floor(Math.random()*256); return a; } }).getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var h = Array.prototype.map.call(b, function(x){ return (x + 256).toString(16).slice(1); }).join('');
+  return h.slice(0,8) + '-' + h.slice(8,12) + '-' + h.slice(12,16) + '-' + h.slice(16,20) + '-' + h.slice(20);
+}
+function initTools(){
+  // URL
+  $$('[data-url]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var raw = $('#urlIn').value, out = $('#urlOut'), mode = btn.getAttribute('data-url');
+      try{
+        if(mode === 'encode'){ out.textContent = encodeURIComponent(raw); }
+        else if(mode === 'decode'){ out.textContent = decodeURIComponent(raw); }
+        else {
+          var u = new URL(raw, location.href);
+          var params = [];
+          u.searchParams.forEach(function(v,k){ params.push(k + ' = ' + v); });
+          out.textContent = [
+            'protocol : ' + u.protocol,
+            'host     : ' + u.host,
+            'hostname : ' + u.hostname,
+            'port     : ' + (u.port || '默认'),
+            'origin   : ' + u.origin,
+            'pathname : ' + u.pathname,
+            'hash     : ' + (u.hash || '—'),
+            'query    : ' + (params.length ? '\n  ' + params.join('\n  ') : '无')
+          ].join('\n');
+        }
+      }catch(e){ out.textContent = '解析失败：' + e.message; toast('输入不是合法 URL','err'); }
+    });
+  });
+  // Base64
+  $$('[data-b64]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var raw = $('#b64In').value, out = $('#b64Out'), mode = btn.getAttribute('data-b64');
+      try{
+        if(mode === 'encode') out.textContent = b64encode(raw);
+        else if(mode === 'decode') out.textContent = b64decode(raw);
+        else { out.textContent = out.textContent === '—' ? '（暂无结果）' : out.textContent; }
+      }catch(e){ out.textContent = '处理失败：' + e.message; toast('Base64 解码失败，请检查输入','err'); }
+    });
+  });
+  // JSON
+  $$('[data-json]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var raw = $('#jsonIn').value, out = $('#jsonOut'), mode = btn.getAttribute('data-json');
+      var obj;
+      try{ obj = JSON.parse(raw); }
+      catch(e){ out.textContent = 'JSON 解析错误：' + e.message; toast('JSON 格式不合法','err'); return; }
+      if(mode === 'pretty') out.textContent = JSON.stringify(obj, null, 2);
+      else if(mode === 'minify'){ var s = JSON.stringify(obj); out.textContent = s + '\n\n压缩后 ' + s.length + ' 字符'; }
+      else {
+        var count = function(v, d){
+          if(d > 6) return '…';
+          if(Array.isArray(v)) return '[' + v.length + ']\n' + (v.length ? '  ' + count(v[0], d+1) : '');
+          if(v && typeof v === 'object'){
+            return '{\n' + Object.keys(v).map(function(k){ return '  ' + k + ': ' + count(v[k], d+1); }).join('\n') + '\n}';
+          }
+          return typeof v === 'string' ? 'string(' + v.length + ')' : typeof v;
+        };
+        out.textContent = count(obj, 0);
+      }
+    });
+  });
+  // Hash
+  $$('[data-hash]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var alg = btn.getAttribute('data-hash'), out = $('#hashOut');
+      if(!(crypto && crypto.subtle)){
+        out.textContent = '当前上下文不支持 crypto.subtle（需 HTTPS 或 localhost）';
+        toast('需要安全上下文才能计算摘要','err');
+        return;
+      }
+      var data = new TextEncoder().encode($('#hashIn').value);
+      out.textContent = '计算中…';
+      crypto.subtle.digest(alg, data).then(function(buf){
+        var hex = Array.prototype.map.call(new Uint8Array(buf), function(b){ return (b + 256).toString(16).slice(1); }).join('');
+        out.textContent = alg + ':\n' + hex + '\n\n长度 ' + hex.length + ' 位十六进制';
+      }).catch(function(e){ out.textContent = '计算失败：' + e.message; });
+    });
+  });
+  // Timestamp
+  function fillNow(){
+    $('#tsNow').textContent = 'NOW · ' + Date.now();
+  }
+  fillNow(); setInterval(fillNow, 1000);
+  $('#btnTsNow').addEventListener('click', function(){ $('#tsIn').value = Math.floor(Date.now()/1000); });
+  $('#btnTsRun').addEventListener('click', function(){
+    var v = $('#tsIn').value.trim();
+    var d = null;
+    if(/^\d+$/.test(v)){
+      var n = Number(v);
+      d = new Date(v.length >= 13 ? n : n * 1000);
+    } else if(v){
+      d = new Date(v.replace(/-/g,'/'));
+    }
+    var box = $('#tsOut');
+    if(!d || isNaN(d.getTime())){ box.innerHTML = kvRows([['结果','无法识别的输入']]); toast('时间格式无法识别','err'); return; }
+    function fmt(off){
+      var t = new Date(d.getTime() + off * 3600 * 1000);
+      var p = function(x){ return (x < 10 ? '0' : '') + x; };
+      return t.getUTCFullYear() + '-' + p(t.getUTCMonth()+1) + '-' + p(t.getUTCDate()) + ' ' +
+        p(t.getUTCHours()) + ':' + p(t.getUTCMinutes()) + ':' + p(t.getUTCSeconds());
+    }
+    var pad = function(x){ return (x < 10 ? '0' : '') + x; };
+    box.innerHTML = kvRows([
+      ['秒级时间戳', String(Math.floor(d.getTime()/1000))],
+      ['毫秒时间戳', String(d.getTime())],
+      ['本地时间', d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())],
+      ['ISO 8601', d.toISOString()],
+      ['UTC+0', fmt(0)],
+      ['UTC+8', fmt(8)],
+      ['星期', ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]],
+      ['距今', (function(){
+        var diff = (Date.now() - d.getTime()) / 1000;
+        var a = Math.abs(diff);
+        var txt = a < 60 ? Math.round(a) + ' 秒' : a < 3600 ? Math.round(a/60) + ' 分钟' : a < 86400 ? Math.round(a/3600) + ' 小时' : Math.round(a/86400) + ' 天';
+        return diff >= 0 ? txt + '前' : txt + '后';
+      })()]
+    ]);
+  });
+  // UUID
+  $('#btnUuid').addEventListener('click', function(){
+    var id = (crypto && crypto.randomUUID) ? crypto.randomUUID() : fallbackUUID();
+    $('#uuidOut').textContent = id;
+  });
+  $('#btnRnd').addEventListener('click', function(){ $('#uuidOut').textContent = rndStr(16); });
+  $('#btnRnd2').addEventListener('click', function(){ $('#uuidOut').textContent = rndStr(32); });
+  function rndStr(n){
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    var out = '', arr = new Uint8Array(n);
+    if(crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+    else for(var i=0;i<n;i++) arr[i] = Math.floor(Math.random()*256);
+    for(var j=0;j<n;j++) out += chars[arr[j] % chars.length];
+    return out;
+  }
+  // 结果区复制
+  ['urlOut','b64Out','jsonOut','hashOut','uuidOut','uaRaw'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.style.cursor = 'copy';
+    el.title = '点击复制';
+    el.addEventListener('dblclick', function(){ copyText(el.textContent); });
+  });
+  $('#b64In').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ $('[data-b64="encode"]').click(); }
+  });
+}
+
+/* =========================================================
+   11. 报告
+   ========================================================= */
+function buildReport(){
+  var e = APP.env, ua = APP.ua, f = APP.features, s = APP.stress, sc = APP.scores;
+  var cell = function(v){ return String(v == null ? '—' : v).replace(/\|/g,'\\|').replace(/\n/g,' '); };
+  var L = [];
+  L.push('# 浏览器体检报告');
+  L.push('');
+  L.push('生成时间：' + new Date().toLocaleString('zh-CN'));
+  L.push('页面地址类型：' + location.protocol + ' // 安全上下文：' + (e.secure ? '是' : '否'));
+  L.push('');
+  L.push('## 一、环境');
+  L.push('');
+  L.push('| 项目 | 值 |');
+  L.push('| --- | --- |');
+  [
+    ['浏览器', e.browser], ['渲染引擎', e.engine], ['操作系统', e.os], ['设备类型', e.device],
+    ['屏幕', e.screen], ['视口', e.viewport], ['像素比', e.dpr], ['CPU 线程', e.cores],
+    ['设备内存', e.mem ? e.mem + ' GB' : '—'], ['GPU', e.gpu], ['GPU 厂商', e.gpuVendor],
+    ['语言', e.lang], ['时区', e.tz], ['触控点', e.touch], ['User-Agent', ua ? ua.raw : '']
+  ].forEach(function(r){ L.push('| ' + cell(r[0]) + ' | ' + cell(r[1]) + ' |'); });
+  if(ua && ua.flags.length){
+    L.push('');
+    L.push('异常标记：' + ua.flags.join('；'));
+  }
+  L.push('');
+  L.push('## 二、特性支持');
+  L.push('');
+  if(f){
+    L.push('覆盖率 **' + f.pct + '%**（' + f.ok + ' / ' + f.total + '）。');
+    if(f.missing.length){
+      L.push('');
+      L.push('未支持：' + f.missing.join('、'));
+    }
+  } else {
+    L.push('尚未扫描。');
+  }
+  L.push('');
+  L.push('## 三、性能测试');
+  L.push('');
+  if(Object.keys(s).length){
+    L.push('| 指标 | 数值 | 得分 |');
+    L.push('| --- | --- | --- |');
+    if(s.dom) L.push('| DOM 插入吞吐 | ' + big(s.dom.nodesPerSec) + ' 节点/秒 | ' + sc.dom + ' |');
+    if(s.dom) L.push('| 强制布局 | ' + nf(s.dom.layoutMs,2) + ' ms | — |');
+    if(s.fps) L.push('| Canvas 平均帧率 | ' + nf(s.fps.avg,1) + ' fps | ' + sc.fps + ' |');
+    if(s.fps) L.push('| Canvas 最低帧率 | ' + nf(s.fps.min,1) + ' fps | — |');
+    if(s.css) L.push('| 合成动画帧率 | ' + nf(s.css.avg,1) + ' fps | ' + sc.css + ' |');
+    if(s.bench) L.push('| 浮点吞吐 | ' + big(s.bench.mathOps) + ' ops/s | ' + sc.bench + ' |');
+    if(s.bench) L.push('| JSON 往返 | ' + nf(s.bench.jsonRounds,1) + ' 轮/秒 | — |');
+    if(s.mem) L.push('| 内存带宽 | ' + nf(s.mem.mbps,0) + ' MB/s | ' + sc.mem + ' |');
+    L.push('');
+    L.push('综合性能得分：**' + (APP.total || 0) + ' / 100**（' + grade(APP.total || 0) + '）');
+  } else {
+    L.push('尚未运行压测。');
+  }
+  L.push('');
+  L.push('## 四、网络与存储');
+  L.push('');
+  var t = navTiming();
+  L.push('| 项目 | 值 |');
+  L.push('| --- | --- |');
+  L.push('| 在线状态 | ' + (e.online ? '在线' : '离线') + ' |');
+  L.push('| 有效连接类型 | ' + cell(e.conn || '不支持') + ' |');
+  L.push('| TTFB | ' + (t && t.ttfb != null ? nf(t.ttfb,0) + ' ms' : '—') + ' |');
+  L.push('| DOM 解析完成 | ' + (t && t.domReady ? nf(t.domReady,0) + ' ms' : '—') + ' |');
+  L.push('| 同源 RTT 中位数 | ' + (APP.net.rtt ? nf(APP.net.rtt,1) + ' ms' : '未测') + ' |');
+  L.push('');
+  L.push('---');
+  L.push('由「浏览器工具箱」在本地生成，所有数据未离开本机。');
+  return L.join('\n');
+}
+function download(name, text, type){
+  var blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 1200);
+}
+function showReport(){
+  var md = buildReport();
+  var old = document.getElementById('reportPanel');
+  if(old) old.remove();
+  var panel = document.createElement('div');
+  panel.id = 'reportPanel';
+  panel.className = 'card';
+  panel.style.cssText = 'position:fixed;inset:4% 6% auto 6%;max-height:88vh;overflow:auto;z-index:150;box-shadow:0 30px 80px rgba(0,0,0,.6);background:#0b1220';
+  panel.innerHTML =
+    '<div class="card-h"><div class="card-t">体检报告（Markdown）</div>' +
+    '<div class="btn-row"><button class="btn sm" id="repCopy">复制</button>' +
+    '<button class="btn sm" id="repMd">下载 .md</button>' +
+    '<button class="btn sm" id="repJson">下载 .json</button>' +
+    '<button class="btn sm ghost" id="repClose">关闭</button></div></div>' +
+    '<pre class="out" style="max-height:70vh">' + esc(md) + '</pre>';
+  document.body.appendChild(panel);
+  $('#repCopy').addEventListener('click', function(){ copyText(md); });
+  $('#repMd').addEventListener('click', function(){ download('browser-report.md', md, 'text/markdown;charset=utf-8'); toast('已下载 Markdown 报告','ok'); });
+  $('#repJson').addEventListener('click', function(){
+    var data = {
+      generatedAt: new Date().toISOString(),
+      env: APP.env, ua: APP.ua ? { browser: APP.ua.browser, engine: APP.ua.engine, os: APP.ua.os, device: APP.ua.device, flags: APP.ua.flags, raw: APP.ua.raw } : null,
+      features: APP.features, stress: APP.stress, scores: APP.scores, total: APP.total || 0,
+      net: APP.net, navTiming: navTiming(), clientHints: APP.ch
+    };
+    download('browser-report.json', JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+    toast('已下载 JSON 报告','ok');
+  });
+  $('#repClose').addEventListener('click', function(){ panel.remove(); });
+  panel.scrollIntoView({ block:'nearest' });
+}
+
+/* =========================================================
+   12. 初始化
+   ========================================================= */
+function init(){
+  collectEnv();
+  renderOverview();
+  setInterval(function(){
+    var el = document.getElementById('envClock');
+    if(!el) return;
+    var d = new Date();
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    el.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }, 1000);
+  renderUA();
+  renderNavProps();
+  renderNetInfo();
+  renderStorage();
+  probeCookie();
+  renderScores();
+  initTools();
+  $('#tsOut').innerHTML = kvRows([['提示','输入时间戳或日期后点击转换']]);
+  $('#navTimingBox') && null;
+
+  collectClientHints().then(function(ch){
+    APP.ch = ch;
+    renderClientHints(ch);
+  });
+
+  // 特性检测（异步铺开，避免阻塞首屏）
+  setTimeout(renderFeatures, 60);
+
+  // 按钮
+  $$('[data-test]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var k = btn.getAttribute('data-test');
+      if(k === 'dom') runDOMTest();
+      else if(k === 'fps') runFPSTest(3000);
+      else if(k === 'css') runCSSTest(2500);
+      else if(k === 'bench') runBench();
+      else if(k === 'mem') runMemTest();
+    });
+  });
+  $('#btnRunAll').addEventListener('click', function(){ CANCEL = false; runAll(); });
+  $('#btnStop').addEventListener('click', function(){
+    CANCEL = true; setStressStatus('正在停止…');
+    $('#domStage').innerHTML = '';
+  });
+  $('#btnPing').addEventListener('click', pingTest);
+  $('#btnStorage').addEventListener('click', renderStorage);
+  $('#btnCookie').addEventListener('click', probeCookie);
+  $('#btnReport').addEventListener('click', showReport);
+  var copyBtn = $('#btnCopyUA');
+  if(copyBtn) copyBtn.addEventListener('click', function(){ copyText(navigator.userAgent); });
+  window.addEventListener('online', renderNetInfo);
+  window.addEventListener('offline', renderNetInfo);
+
+  route();
+}
+if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', init); }
+else { init(); }
+})();
+</script>
+</body>
+</html>
