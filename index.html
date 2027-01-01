@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>双功能导航 · 扫雷 & 浏览器版本</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #d9e2ef 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        /* 主容器 – 两个组件并排 / 可换行 */
+        .component-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            justify-content: center;
+            align-items: stretch;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        /* 卡片共同样式 – 视觉上像可点击的组件 */
+        .card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 2.5rem;
+            padding: 2.5rem 2rem;
+            box-shadow: 
+                0 20px 35px -8px rgba(0, 20, 40, 0.25),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.8),
+                inset 0 0 0 2px rgba(255, 255, 255, 0.3);
+            transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
+            flex: 1 1 240px;
+            min-width: 220px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            color: #1e2f5e;
+            position: relative;
+            overflow: hidden;
+            /* 让内部链接填满卡片，但保留卡片语义 */
+            text-decoration: none;
+            /* 移除默认链接样式 */
+            outline: none;
+            /* 让点击区域包含整个卡片 */
+        }
+
+        /* 卡片悬停效果 */
+        .card:hover {
+            transform: translateY(-8px);
+            background: rgba(255, 255, 255, 0.85);
+            box-shadow: 
+                0 30px 45px -12px rgba(0, 40, 70, 0.35),
+                inset 0 0 0 1px rgba(255, 255, 255, 1),
+                inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+        }
+
+        .card:active {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 25px -8px rgba(0, 30, 60, 0.3);
+        }
+
+        /* 卡片内图标装饰 */
+        .card-icon {
+            font-size: 3.8rem;
+            margin-bottom: 1.2rem;
+            filter: drop-shadow(0 10px 8px rgba(0, 20, 40, 0.15));
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover .card-icon {
+            transform: scale(1.05);
+        }
+
+        /* 标题 */
+        .card-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin-bottom: 0.5rem;
+            color: #0b1a30;
+            text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 副标题/描述 */
+        .card-desc {
+            font-size: 1rem;
+            font-weight: 400;
+            color: #2c3e6d;
+            opacity: 0.9;
+            margin-bottom: 0.25rem;
+            line-height: 1.4;
+            max-width: 200px;
+        }
+
+        /* 小提示“点击跳转” */
+        .card-hint {
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #4a5f8e;
+            background: rgba(255, 255, 255, 0.5);
+            padding: 0.4rem 1.2rem;
+            border-radius: 30px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .card:hover .card-hint {
+            background: #1e2f5e;
+            color: white;
+            box-shadow: 0 6px 12px rgba(20, 40, 80, 0.2);
+        }
+
+        /* 保证链接语义与可访问性 */
+        a.card {
+            text-decoration: none;
+            color: inherit;
+            /* 继承文本颜色，但内部自己的颜色覆盖 */
+        }
+
+        /* 为了确保焦点可见 (键盘导航) */
+        .card:focus-visible {
+            outline: 3px solid #2e6df6;
+            outline-offset: 4px;
+            border-radius: 2.5rem;
+        }
+
+        /* 手机窄屏时稍微调整间距 */
+        @media (max-width: 520px) {
+            .component-wrapper {
+                gap: 1.5rem;
+            }
+            .card {
+                padding: 2rem 1.2rem;
+                min-width: 160px;
+                border-radius: 2rem;
+            }
+            .card-icon {
+                font-size: 3rem;
+            }
+            .card-title {
+                font-size: 1.6rem;
+            }
+        }
+
+        /* 可选：在卡片内部模拟“扫雷”和“浏览器”的独特装饰 */
+        .card.minesweeper .card-icon {
+            /* 使用 emoji 或字符，但保留为文本装饰 */
+            font-size: 4rem;
+        }
+
+        .card.browser .card-icon {
+            font-size: 4rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="component-wrapper">
+        <!-- 
+            扫雷卡片 —— 点击后跳转到 my sweeper.html
+            使用 <a> 标签包裹整张卡片，保证点击任何位置都触发跳转
+        -->
+        <a href="minesweeper.html" class="card minesweeper" aria-label="打开扫雷游戏">
+            <div class="card-icon">💣</div>
+            <div class="card-title">扫雷</div>
+            <div class="card-desc">经典 Minesweeper</div>
+            <div class="card-hint">点击进入</div>
+        </a>
+
+        <!-- 
+            浏览器版本卡片 —— 点击后跳转到 my boser.html
+            注意：文件名根据需求为 my boser.html
+        -->
+        <a href="mybrowser.html" class="card browser" aria-label="查看浏览器版本">
+            <div class="card-icon">🌐</div>
+            <div class="card-title">浏览器版本</div>
+            <div class="card-desc">查看当前浏览器信息</div>
+            <div class="card-hint">点击查看</div>
+        </a>
+    </div>
+
+    <!-- 微小交互：如果点击卡片后不想跳转，可加控制，但不需要 —— 直接跳转即可 -->
+    <!-- 没有额外JS，纯HTML+CSS实现组件 -->
+</body>
+</html>
